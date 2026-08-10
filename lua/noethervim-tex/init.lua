@@ -50,6 +50,16 @@ function M.setup(opts)
     -- Where the figures source looks, relative to the document. First
     -- one that exists wins; a string, absolute path, or function is fine.
     figure_folders      = opts.figure_folders or { "figures", "images" },
+    -- Snippet sets beyond the ones that work in any LaTeX document.
+    -- Both default off: a snippet that emits an environment the reader's
+    -- preamble has never declared is worse than no snippet.
+    --   conventions  theorem family in the two-argument
+    --                `\begin{defn}{label}{Name}` form, with an \index entry.
+    --                Needs the declarations `:thmset` writes.
+    --   acronyms     prose shorthand (wlog, tfae, iff, ...). No dependency;
+    --                off because it is one writer's voice, not a default.
+    snippets            = vim.tbl_extend("force",
+      { conventions = false, acronyms = false }, opts.snippets or {}),
     -- `follow = false` skips the autocmd and the command entirely; a table
     -- is passed through to noethervim-tex.follow (event, debounce).
     follow              = opts.follow,
@@ -61,6 +71,16 @@ function M.setup(opts)
   local ok_ls, loaders = pcall(require, "luasnip.loaders.from_lua")
   if ok_ls then
     loaders.lazy_load({ paths = _root .. "/LuaSnip/" })
+
+    -- The optional sets live outside LuaSnip/ precisely so that the tree
+    -- above can stay an unconditional load. Opting in adds a path rather
+    -- than filtering a list, so a set that is off costs nothing to skip.
+    for name, dir in pairs({ conventions = "conventions", acronyms = "acronyms" }) do
+      if M.config.snippets[name] then
+        loaders.lazy_load({ paths = _root .. "/snippets/" .. dir .. "/" })
+      end
+    end
+
     -- Load any extra user-specified snippet paths.
     for _, path in ipairs(M.config.extra_snippet_paths) do
       loaders.lazy_load({ paths = vim.fn.expand(path) })

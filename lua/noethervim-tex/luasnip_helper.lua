@@ -405,4 +405,35 @@ function M.subfigures(args, snip, opts)
 	return sn(nil, nodes)
 end
 
+--- The figure folder for the current document, relative to it, for use as a
+--- snippet default. `FIG` used to hardcode `../images`, which is right for a
+--- project whose sources sit one level below the images and wrong for every
+--- other layout -- a broken path on every figure, in a snippet that looked
+--- like it worked.
+---
+--- Resolves against `figure_folders` (the same option the figures completion
+--- source uses), preferring one that exists on disk so the default matches
+--- reality rather than the first name in the list.
+---@return string
+function M.figure_path()
+  local ok, ntex = pcall(require, "noethervim-tex")
+  local folders = ok and ntex.config and ntex.config.figure_folders
+  if type(folders) == "function" then folders = folders() end
+  if type(folders) == "string" then folders = { folders } end
+  folders = folders or { "figures", "images" }
+
+  local base = vim.fn.expand("%:p:h")
+  -- Prefer a folder that is actually there, checking beside the document and
+  -- one level up, which are the two layouts worth guessing between.
+  for _, folder in ipairs(folders) do
+    for _, prefix in ipairs({ "", "../" }) do
+      local rel = prefix .. folder
+      if vim.fn.isdirectory(vim.fs.normalize(base .. "/" .. rel)) == 1 then
+        return rel
+      end
+    end
+  end
+  return folders[1] or "images"
+end
+
 return M

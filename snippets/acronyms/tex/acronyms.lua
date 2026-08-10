@@ -1,3 +1,14 @@
+--- Prose shorthand: wlog, tfae, iff, LHS, FTSOC, awsts, ...
+---
+--- Loaded only when `snippets.acronyms = true`. These need no preamble, so
+--- they would pass a dependency test -- but they are one writer's voice and
+--- one writer's subject. `awsts` is "as we sought to show"; `vsp`, `ipsp`
+--- and `ndvsp` are linear algebra. Someone writing analysis gets 28 triggers
+--- they will never reach for, and `fg` and `st` shadow real words.
+---
+--- Off by default for taste rather than for breakage, which is why it is a
+--- separate switch from `snippets.conventions`.
+
 ---@diagnostic disable: undefined-global, unused-local
 -- ========================================================================
 --   ______   ___ __ __       _________  ____ ____  ____   ___ ______  _____
