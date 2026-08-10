@@ -402,14 +402,20 @@ end
 ---@return table         flat node list
 local function subFigureNode(width, base)
 	return {
-		t({ '\\begin{subfigure}{' .. string.format('%.2f', width) .. '\\textwidth}',
+		-- `\linewidth`, not `\textwidth`. They are equal in a one-column
+		-- document and are not in two: measured under `twocolumn`,
+		-- \textwidth is the full page (469pt) while the column is 229.5pt,
+		-- so `0.45\textwidth` builds a 211pt box and two of them overflow
+		-- the column by 84%. `0.45\linewidth` builds 103pt and two fit with
+		-- the gutter to spare. Correct in both layouts, so there is no
+		-- reason to prefer the other.
+		t({ '\\begin{subfigure}{' .. string.format('%.2f', width) .. '\\linewidth}',
 			'\\centering', '\\includegraphics[width=' }),
-		-- `\textwidth` -- of the SUBFIGURE box, which is what the 0.45 above
-		-- sets. The old default was a fixed `5cm`, which ignored the box it
-		-- sat in: two subfigures declared at 0.45 each still rendered at
-		-- whatever 5cm happened to be. Editable, so `5cm` is still one word
-		-- away when a fixed size is what you want.
-		i(base, '\\textwidth'),
+		-- Fill the subfigure box. The old default was a fixed `5cm`, which
+		-- ignored the box it sat in: two subfigures declared at 0.45 each
+		-- still rendered at whatever 5cm happened to be. Editable, so `5cm`
+		-- is still one word away when a fixed size is what you want.
+		i(base, '\\linewidth'),
 		t(']{'),
 		i(base + 1, M.figure_path() .. '/'),
 		t({ '}', '\\caption{' }),

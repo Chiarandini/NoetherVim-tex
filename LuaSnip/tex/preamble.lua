@@ -50,6 +50,9 @@ return
 		\usepackage{amsmath, amssymb, amsthm, mathtools}
 		\usepackage[hidelinks]{hyperref}
 		\usepackage{cleveref}
+		\usepackage{graphicx}
+		\usepackage{float}
+		\usepackage{subcaption}
 
 		\newtheorem{theorem}{Theorem}[section]
 		\newtheorem{lemma}[theorem]{Lemma}
