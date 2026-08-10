@@ -108,6 +108,9 @@ return
 		\usepackage{mathrsfs}
 		\usepackage[hidelinks]{hyperref}
 		\usepackage{cleveref}
+		\usepackage{graphicx}
+		\usepackage{float}
+		\usepackage{subcaption}
 		<>
 		]], {
 			i(0),

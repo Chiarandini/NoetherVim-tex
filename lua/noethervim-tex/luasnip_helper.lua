@@ -392,15 +392,58 @@ end
 --  ║                 For creating subfigures                  ║
 --  ╚══════════════════════════════════════════════════════════╝
 
-local function subFigureNode(width)
-	return {t({'\\begin{subfigure}{' .. tostring(width) .. '\\textwidth}', '\\centering', '\\includegraphics[width='}), i(1, '5'), t('cm]{'), i(2), t({'}', '\\caption{'}), i(3), t({'}', '\\label{'}), i(4, 'fig:'), t({'}', '\\end{subfigure}', ''})}
+--- One `subfigure` block, as a flat list of nodes.
+---
+--- `base` is the jump index to number from. Every block used to start at 1,
+--- so two subfigures produced two nodes claiming tabstop 1 -- LuaSnip
+--- requires them unique within a snippet node, and the expansion errored.
+---@param width number   fraction of \textwidth
+---@param base integer   first jump index for this block
+---@return table         flat node list
+local function subFigureNode(width, base)
+	return {
+		t({ '\\begin{subfigure}{' .. string.format('%.2f', width) .. '\\textwidth}',
+			'\\centering', '\\includegraphics[width=' }),
+		-- `\textwidth` -- of the SUBFIGURE box, which is what the 0.45 above
+		-- sets. The old default was a fixed `5cm`, which ignored the box it
+		-- sat in: two subfigures declared at 0.45 each still rendered at
+		-- whatever 5cm happened to be. Editable, so `5cm` is still one word
+		-- away when a fixed size is what you want.
+		i(base, '\\textwidth'),
+		t(']{'),
+		i(base + 1, M.figure_path() .. '/'),
+		t({ '}', '\\caption{' }),
+		i(base + 2),
+		t({ '}', '\\label{' }),
+		i(base + 3, 'fig:'),
+		t({ '}', '\\end{subfigure}' }),
+	}
 end
 
-function M.subfigures(args, snip, opts)
-	local count = tonumber(snip.captures[1])
+--- `<n>SFIG` -> n side-by-side subfigures inside one figure environment.
+---
+--- Two bugs kept this from ever expanding. subFigureNode returns a LIST of
+--- nodes, and it was being `table.insert`ed whole, so `sn` received a list
+--- of lists rather than a flat node list. And each block reused jump indices
+--- 1..4, which collide once there is more than one.
+---
+--- Width is derived from the count rather than fixed at 0.333, which only
+--- ever suited exactly three.
+function M.subfigures(_, snip)
+	local count = tonumber(snip.captures[1]) or 2
+	if count < 1 then count = 1 end
 	local nodes = {}
-	for j= 1,count do
-		table.insert(nodes, subFigureNode(0.333))
+	for j = 1, count do
+		-- Four insert nodes per block, so `3SFIG` yields twelve distinct
+		-- tabstops in reading order rather than three sets fighting over 1..4.
+		for _, node in ipairs(subFigureNode(0.9 / count, (j - 1) * 4 + 1)) do
+			nodes[#nodes + 1] = node
+		end
+		-- `\hfill` between blocks, nothing after the last. Without it the
+		-- boxes are set as consecutive words and LaTeX spaces them by
+		-- whatever is left over, which is what makes hand-written subfigures
+		-- drift apart or wrap unexpectedly.
+		nodes[#nodes + 1] = t(j < count and { '\\hfill', '' } or { '' })
 	end
 	return sn(nil, nodes)
 end

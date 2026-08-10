@@ -167,20 +167,6 @@ return
 			i(0),
 		})	),
 	-- red text
-	s(
-		-- No padding inside the [[ ]]. Lua strips a newline directly after
-		-- `[[` but not a space, so `[[ \textcolor... ]]` expanded with a
-		-- space either side of the command -- visible when wrapping a
-		-- selection, where the surrounded word gained one on each side.
-		{ trig = "RED", dscr = "xcolor red" },
-		fmta([[\textcolor{red}{<>}<>]], {
-			d(1, get_visual_insert), i(0)
-		})),
-	s(
-		{ trig = "GREEN", dscr = "xcolor green" },
-		fmta([[\textcolor{green}{<>}<>]], {
-			d(1, get_visual_insert), i(0)
-		})),
  --    s(
 	-- 	{trig = "cp", name='citation', dscr='choose citation with Telescope Bibtex'},
 	-- 	{c(1, {sn(nil, {t"\\citep{"}), sn(nil, {t"\\cite{"})}), i(2), t("}")},
