@@ -52,6 +52,13 @@ require("noethervim-tex").setup({
   extra_snippet_paths = { "~/shared-snippets/" },-- additional LuaSnip load paths
   textobjects         = true,                    -- treesitter navigation (default: true)
   figure_folders      = { "figures", "images" }, -- searched for figure filenames
+  paragraph           = {                        -- writing-paragraph text object
+    key                = "g",                    -- bound as ig / ag
+    override_paragraph = false,                  -- true also takes over ip / ap
+    environments       = "all",                  -- or { "align", "itemize", ... }
+    items              = true,
+    sections           = true,
+  },
   accent_spell        = {                        -- LaTeX-accent spell diagnostics
     enabled        = true,
     severity       = vim.diagnostic.severity.INFO,
@@ -75,6 +82,12 @@ Or via lazy.nvim `opts`:
 | `preamble_folder` | string | `stdpath("config")/preamble/` | Directory containing `.tex` preamble files |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `textobjects` | boolean | `true` | Enable treesitter textobject keymaps |
+| `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
+| `paragraph.key` | string | `"g"` | Letter it binds under, as `i<key>` / `a<key>` |
+| `paragraph.override_paragraph` | boolean | `false` | Move the writing paragraph to `ip`/`ap`, and the blank-line one to `i<key>`/`a<key>` |
+| `paragraph.environments` | `"all"` \| table | `"all"` | Which `\begin`/`\end` names break a paragraph |
+| `paragraph.items` | boolean | `true` | `\item` opens a new paragraph |
+| `paragraph.sections` | boolean | `true` | Sectioning commands break a paragraph |
 | `accent_spell.enabled` | boolean | `true` | Diagnostics for LaTeX-accented misspellings |
 | `accent_spell.emit_diagnostic` | boolean | `true` | Whether to emit the INFO `vim.diagnostic` entry; SpellBad highlight is independent |
 | `accent_spell.severity` | integer | `INFO` | `vim.diagnostic.severity.{HINT,INFO,WARN,ERROR}` |
@@ -99,6 +112,48 @@ Jump between LaTeX structures. All mappings are buffer-local to `tex`/`latex` fi
 | `]c` / `[c` | Next / prev chapter |
 
 Jumps are added to the jumplist, so `<C-o>` returns to the previous position.
+
+### Writing-paragraph text object
+
+Vim's `ip` is delimited by blank lines and nothing else, which is the wrong notion of "paragraph" in a tex document. Display math, list environments and theorem bodies are routinely written with no blank line around them, so `vip` on a line of writing swallows the equation below it and the writing after that — three unrelated things, one selection.
+
+`ig` / `ag` break on structure as well as on blank lines. A paragraph is a maximal run of consecutive lines that does not cross:
+
+| Boundary | Examples |
+|---|---|
+| A blank line | as before |
+| Display-math delimiters | `\[`, `\]`, `$$` |
+| Any environment boundary | `\begin{align*}`, `\end{itemize}`, `\begin{theorem}` |
+| Sectioning | `\part` … `\subparagraph`, starred or bracketed |
+| `\item` | *opens* a paragraph rather than ending one |
+
+```tex
+Let $X$ be a space. Then          <- vig selects this line alone
+\begin{align*}
+  a &= b                          <- vig here selects the math body
+\end{align*}
+and therefore $X$ is nice.        <- and this line alone
+```
+
+Two behaviours fall out of the definition rather than being special-cased: inside `align*` the object is the math body, because the `\begin`/`\end` lines bound it; inside `itemize` it is one item, with its continuation lines, because the next `\item` ends it.
+
+A boundary line is a paragraph of its own, so the object never fails to answer — `vig` on `\begin{align*}` selects that line. Use vimtex's `ie`/`ae` to take an environment as a whole.
+
+Set `override_paragraph = true` and the two objects trade keys — which is the point of the feature if `vip` is the motion your hands already know:
+
+| | `override_paragraph = false` (default) | `override_paragraph = true` |
+|---|---|---|
+| `ip` / `ap` | Vim's blank-line paragraph | **writing paragraph** |
+| `ig` / `ag` | writing paragraph | Vim's blank-line paragraph |
+| `iP` / `aP` | vimtex section | vimtex section |
+
+Both notions stay one keystroke away either way, and neither key duplicates the other. `iP`/`aP` is deliberately left alone: in a vimtex buffer that is already the section text object. The `}` and `{` motions are untouched too, so `V}` still works.
+
+It is off by default because shadowing a builtin text object should be the reader's decision.
+
+Boundaries are recognised line-wise, anchored at the first non-blank character; `text \[` sharing one line is not seen as a boundary. In practice display math opens its own line, and keeping the test line-wise keeps the object linewise and predictable.
+
+> With [mini.ai](https://github.com/echasnovski/mini.ai) installed the object registers through `vim.b.miniai_config`, because mini.ai owns `a` and `i` and dispatches the following letter itself — a buffer-local `ip` mapping would never be reached. Without mini.ai it installs as plain buffer-local `x`/`o` mappings. Either way, non-tex buffers keep the builtin paragraph.
 
 ### Figure completion (blink.cmp)
 
@@ -434,6 +489,7 @@ noethervim-tex/
 │   ├── health.lua                <- :checkhealth noethervim-tex
 │   ├── luasnip_helper.lua        <- shared snippet utilities
 │   ├── treesitter_textobjects.lua<- navigation keymaps
+│   ├── paragraph.lua             <- writing-paragraph text object (ig/ag)
 │   ├── accent_spell/
 │   │   ├── init.lua              <- module entrypoint, public API
 │   │   ├── decoder.lua           <- (accent, letter) -> Unicode

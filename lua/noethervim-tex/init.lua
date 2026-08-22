@@ -5,12 +5,20 @@
 ---   • Treesitter queries            (queries/latex/)
 ---   • blink.cmp preamble source     (sources/preambles.lua)
 ---   • Treesitter textobject keymaps (]g [g ]p [p ]x [x ]c [c)
+---   • Writing-paragraph text object (ig/ag — a paragraph that stops at
+---     display math, environments, \item and sectioning)
 ---
 --- Setup:
 ---   require("noethervim-tex").setup({
 ---     preamble_folder = "~/my/preambles/",   -- default: stdpath("config")/preamble/
 ---     extra_snippet_paths = { "~/my/snippets/" },  -- additional LuaSnip load paths
 ---     textobjects = true,                    -- default: true
+---     paragraph = {                          -- default: enabled on ig/ag
+---       key = "g",                           -- bound as ig / ag
+---       override_paragraph = false,          -- true swaps: ip = writing,
+---                                            --   ig = plain blank-line
+---       environments = "all",                -- or { "align", "itemize", ... }
+---     },
 ---     accent_spell = {                       -- default: enabled, INFO severity
 ---       enabled = true,
 ---       severity = vim.diagnostic.severity.INFO,
@@ -63,6 +71,10 @@ function M.setup(opts)
     -- `follow = false` skips the autocmd and the command entirely; a table
     -- is passed through to noethervim-tex.follow (event, debounce).
     follow              = opts.follow,
+    -- Writing-paragraph text object. `false` skips it; a table is passed
+    -- through to noethervim-tex.paragraph (key, override_paragraph,
+    -- environments, items, sections).
+    paragraph           = opts.paragraph,
   }
 
   -- Register LuaSnip snippets from this plugin's LuaSnip/ directory.
@@ -97,6 +109,13 @@ function M.setup(opts)
   -- registered unconditionally in plugin/noethervim_tex.lua at plugin
   -- load, so they work even if the user never calls this setup().
   require("noethervim-tex.accent_spell").setup(opts.accent_spell)
+
+  -- Writing-paragraph text object (ig/ag, optionally ip/ap). Registered
+  -- unless switched off; the module owns its own FileType autocmd.
+  if M.config.paragraph ~= false then
+    require("noethervim-tex.paragraph").setup(
+      type(M.config.paragraph) == "table" and M.config.paragraph or {})
+  end
 
   -- PDF-follows-cursor. Registered always, enabled per buffer on request:
   -- the autocmd returns on its first line unless the buffer asked for it.

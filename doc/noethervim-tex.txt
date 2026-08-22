@@ -99,6 +99,15 @@ Options: ~
     `textobjects`          (boolean, default: true)
         Enable treesitter textobject navigation keymaps.
 
+    `paragraph`            (table|false, default: enabled)
+        Writing-paragraph text object; see |noethervim-tex-paragraph|.
+        `false` disables it. Keys:
+            `key`                 (string, default: "g")
+            `override_paragraph`  (boolean, default: false)
+            `environments`        ("all"|table, default: "all")
+            `items`               (boolean, default: true)
+            `sections`            (boolean, default: true)
+
 Override via lazy.nvim in user plugins: >lua
     { "Chiarandini/noethervim-tex", opts = {
         preamble_folder = "~/my/preambles/",
@@ -132,6 +141,71 @@ inline math.
 
 Uses native `vim.treesitter` — no nvim-treesitter-textobjects plugin
 required. Disable with `textobjects = false` in setup.
+
+                                               *noethervim-tex-paragraph*
+Writing paragraph (`ig` / `ag`) ~
+
+Vim's `ip` is delimited by blank lines and nothing else, which is the
+wrong notion of "paragraph" in a tex document. Display math, list
+environments and theorem bodies are routinely written with no blank line
+around them, so `vip` on a line of writing swallows the equation below it
+and the writing after that — three unrelated things, one selection.
+
+`ig` / `ag` break on structure as well. A paragraph is a maximal run of
+consecutive lines that does not cross:
+
+    a blank line            as before
+    `\[`  `\]`  `$$`              display-math delimiters
+    `\begin{...}` `\end{...}`   any environment boundary
+    `\section{...}` & family  \part through \subparagraph, starred or not
+    `\item`                   which *opens* a paragraph rather than
+                            ending one, so the item's own text is
+                            included and the next \item ends it
+
+    Let $X$ be a space. Then          <- vig selects this line alone
+    \begin{align*}
+      a &= b                          <- vig here selects the math body
+    \end{align*}
+    and therefore $X$ is nice.        <- and this line alone
+
+Two behaviours fall out of that definition rather than being special
+cases: inside `align*` the object is the math body, because the
+`\begin`/`\end` lines bound it; inside `itemize` it is one item with its
+continuation lines, because the next `\item` ends it.
+
+A boundary line is a paragraph of its own, so the object never fails to
+answer — `vig` on `\begin{align*}` selects that line. To take an
+environment as a whole, use VimTeX's `ie` / `ae`.
+
+Set `override_paragraph = true` and the two objects trade keys, which is
+the point of the feature if `vip` is the motion your hands already know:
+
+                        override off (default)   override on
+    `ip` / `ap`             Vim's blank-line par.    writing paragraph
+    `ig` / `ag`             writing paragraph        Vim's blank-line par.
+    `iP` / `aP`             vimtex section           vimtex section
+
+Both notions stay one keystroke away either way, and neither key is a
+duplicate of the other. `iP` / `aP` is deliberately left alone: in a
+vimtex buffer that is already the section text object. The `}` and `{`
+motions are untouched too, so `V}` still works. >lua
+    { "Chiarandini/noethervim-tex", opts = {
+        paragraph = { override_paragraph = true },
+    } }
+<
+It is off by default because shadowing a builtin text object should be
+the reader's decision.
+
+Boundaries are recognised line-wise, anchored at the first non-blank
+character, so `text \[` sharing one line is not seen as a boundary. In
+practice display math opens its own line, and keeping the test line-wise
+keeps the object linewise and predictable.
+
+With mini.ai installed the object registers through `vim.b.miniai_config`
+rather than as a keymap: mini.ai owns `a` and `i` and dispatches the
+following letter itself, so a buffer-local `ip` mapping would never be
+reached. Without mini.ai it installs as plain buffer-local `x`/`o`
+mappings. Either way, non-tex buffers keep the builtin paragraph.
 
 ==============================================================================
 6. COMPLETION SOURCES                              *noethervim-tex-sources*
