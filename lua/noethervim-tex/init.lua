@@ -10,7 +10,10 @@
 ---
 --- Setup:
 ---   require("noethervim-tex").setup({
----     preamble_folder = "~/my/preambles/",   -- default: stdpath("config")/preamble/
+---     preamble = {                           -- where `@` looks for fragments
+---       folders = { "preamble",              -- relative: the project, \input
+---                   "~/my/preambles/" },     -- absolute: your library, inlined
+---     },
 ---     extra_snippet_paths = { "~/my/snippets/" },  -- additional LuaSnip load paths
 ---     textobjects = true,                    -- default: true
 ---     paragraph = {                          -- default: enabled on ig/ag
@@ -50,9 +53,24 @@ M.config = {}
 function M.setup(opts)
   opts = opts or {}
 
+  -- Where the `@` source looks for preamble fragments, searched in order.
+  -- A relative entry is resolved against the document by walking up from it,
+  -- so a project's own `preamble/` is found from a chapter file and is
+  -- referenced with `\input`; an absolute entry is your library, and is
+  -- inserted inline so the document stays self-contained. `action` overrides
+  -- that rule. Same shape as `figure_folders`, deliberately.
+  local preamble = vim.tbl_extend("force", {
+    folders = { "preamble", vim.fn.stdpath("config") .. "/preamble/" },
+    action  = nil,
+  }, opts.preamble or {})
+  -- `preamble_folder = "..."` predates the list and still names a library.
+  if opts.preamble_folder and not (opts.preamble and opts.preamble.folders) then
+    preamble.folders = { opts.preamble_folder }
+  end
+
   -- Store resolved configuration for other modules to read.
   M.config = {
-    preamble_folder     = vim.fn.expand(opts.preamble_folder or (vim.fn.stdpath("config") .. "/preamble/")),
+    preamble            = preamble,
     extra_snippet_paths = opts.extra_snippet_paths or {},
     -- `false` disables the motions entirely; a table configures them (which
     -- environment names each one matches, and which keys it binds). See

@@ -100,6 +100,40 @@ function M.check()
     cfg.debounce_ms
   ))
 
+  -- ── Preamble fragments ───────────────────────────────────────────
+  -- The `@` source is invisible when it finds nothing, and nothing creates
+  -- these folders, so say what it is looking at and what it found.
+  local ntex_ok, ntex = pcall(require, "noethervim-tex")
+  local folders = (ntex_ok and ntex.config and ntex.config.preamble
+    and ntex.config.preamble.folders)
+    or { "preamble", vim.fn.stdpath("config") .. "/preamble/" }
+
+  local total = 0
+  for _, entry in ipairs(folders) do
+    local path = vim.fn.expand(entry)
+    local absolute = path:sub(1, 1) == "/" or path:match("^%a:[\\/]") ~= nil
+    local kind = absolute and "library, inserted inline"
+      or "project, referenced with \\input"
+    if not absolute then
+      info(("preamble: `%s` (%s) -- resolved per document, so it is only "):format(entry, kind)
+        .. "searched when a tex buffer is open")
+    elseif vim.fn.isdirectory(path) == 1 then
+      local count = 0
+      for name, ftype in vim.fs.dir(path) do
+        if ftype == "file" and name:match("%.tex$") then count = count + 1 end
+      end
+      total = total + count
+      ok(("preamble: %d fragment%s in %s (%s)"):format(
+        count, count == 1 and "" or "s", path, kind))
+    else
+      info(("preamble: %s does not exist (%s)"):format(path, kind))
+    end
+  end
+  if total == 0 then
+    info("no preamble fragments yet -- any .tex file in a folder above becomes "
+      .. "one, and its first % comment line becomes its description")
+  end
+
   -- ── Optional deps ────────────────────────────────────────────────
   if pcall(require, "blink.cmp") then
     ok("blink.cmp is installed (preamble completion source available)")

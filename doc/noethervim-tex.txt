@@ -78,16 +78,26 @@ bundle — no extra setup needed.
 
 Call `setup()` directly or use lazy.nvim `opts`: >lua
     require("noethervim-tex").setup({
-      preamble_folder     = "~/my/preambles/",
+      preamble            = { folders = { "preamble", "~/my/preambles/" } },
       extra_snippet_paths = { "~/shared-snippets/" },
       textobjects         = true,
     })
 <
 Options: ~
 
-    `preamble_folder`     (string, default: stdpath("config")/preamble/)
-        Directory containing `.tex` preamble files used by the preamble
-        completion source.
+    `preamble`            (table)
+        Where the `@` source looks for fragments; see
+        |noethervim-tex-preamble-source|. Keys:
+            `folders`  (table, default: {"preamble", <config>/preamble/})
+                       Searched in order. A relative entry resolves
+                       against the document and is referenced with
+                       `\input`; an absolute one is your library and is
+                       inserted inline.
+            `action`   ("insert"|"input", default: by folder)
+                       Forces one operation for every fragment.
+
+    `preamble_folder`     (string)
+        Older spelling of a single library folder. Still accepted.
 
     `figure_folders`      (table|string|function, default: {"figures", "images"})
         Folders searched by the figure completion source, in order,
@@ -112,7 +122,7 @@ Options: ~
 
 Override via lazy.nvim in user plugins: >lua
     { "Chiarandini/noethervim-tex", opts = {
-        preamble_folder = "~/my/preambles/",
+        preamble = { folders = { "preamble", "~/my/preambles/" } },
         textobjects = false,
     } }
 <
@@ -239,13 +249,53 @@ mappings. Either way, non-tex buffers keep the builtin paragraph.
 ------------------------------------------------------------------------------
 6.1 PREAMBLE                                *noethervim-tex-preamble-source*
 
-A blink.cmp completion source. Type `@` at the start of a line outside
-`\begin{document}` to trigger completion. Lists the `.tex` fragments in
-the configured `preamble_folder`, previews the chosen one in the
-documentation window, and inserts its contents in place of the `@`.
+A blink.cmp completion source. Type `@` at the start of a line above
+`\begin{document}`. The menu lists the `.tex` fragments it can find, with
+a preview of each in the documentation window.
 
-The folder is rescanned on every completion, so a fragment added
-mid-session appears without restarting Neovim.
+Writing a fragment: ~
+
+Nothing ships in it. A fragment is any `.tex` file in one of the preamble
+folders, and its first `%` comment line becomes the description shown in
+the menu: >tex
+    % Standard mathematics packages
+    \usepackage{amsmath, amssymb, amsthm, mathtools}
+    \usepackage{cleveref}
+<
+Saved as `preamble/packages.tex`, that appears as `packages` the next time
+`@` is typed. The folders are rescanned per keystroke, so nothing needs
+restarting.
+
+Where fragments come from: ~
+
+Two folders are searched, and a name found in the first shadows the
+second.
+
+    `project`   a relative entry, found by walking up from the document.
+               Default: `preamble`. Accepting writes `\input{...}`.
+
+    `library`   an absolute entry. Default: `preamble/` inside the Neovim
+               config directory. Accepting inserts the contents.
+
+The split is not a preference. A project's fragment travels with the
+document, so `\input` keeps twelve chapters reading one file. An `\input`
+of a library path names a directory on one machine, so a document that
+borrows from the library has to carry what it borrowed to compile
+anywhere else. The menu labels each item with its origin and with what
+accepting it will write.
+
+`\input` paths resolve from the main file, which is where latexmk runs,
+so a fragment referenced from `chapters/three.tex` still points at the
+right place. When a relative path cannot be formed at all, the fragment
+is inserted rather than writing an absolute one.
+>lua
+    preamble = {
+      folders = { "preamble", "~/Documents/LaTeX/preamble" },
+      action  = "insert",   -- or "input", overriding the rule above
+    }
+<
+`:checkhealth noethervim-tex` reports which folders resolved and how many
+fragments each holds.
 
 Requires blink.cmp to be installed and the source to be registered.
 

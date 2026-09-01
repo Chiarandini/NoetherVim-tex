@@ -48,7 +48,9 @@ If using NoetherVim, the plugin is already included in the `latex` bundle — no
 
 ```lua
 require("noethervim-tex").setup({
-  preamble_folder     = "~/my/preambles/",      -- default: stdpath("config")/preamble/
+  preamble            = {                        -- preamble fragment folders
+    folders = { "preamble", "~/my/preambles/" }, -- project first, then library
+  },
   extra_snippet_paths = { "~/shared-snippets/" },-- additional LuaSnip load paths
   textobjects         = true,                    -- treesitter navigation (default: true)
   figure_folders      = { "figures", "images" }, -- searched for figure filenames
@@ -72,14 +74,16 @@ Or via lazy.nvim `opts`:
 
 ```lua
 { "Chiarandini/noethervim-tex", opts = {
-    preamble_folder = "~/my/preambles/",
+    preamble = { folders = { "preamble", "~/my/preambles/" } },
     textobjects = false,
 } }
 ```
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `preamble_folder` | string | `stdpath("config")/preamble/` | Directory containing `.tex` preamble files |
+| `preamble.folders` | table | `{ "preamble", stdpath("config")/preamble/ }` | Searched in order; relative resolves against the document, absolute is your library |
+| `preamble.action` | `"insert"` \| `"input"` | by folder | Forces one operation for every fragment |
+| `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `textobjects` | table \| boolean | enabled | Treesitter navigation motions; `false` disables them, a table configures names and keys |
 | `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
@@ -177,9 +181,37 @@ Inside `\incfig{}`, `\includegraphics{}`, or the second argument of `\import{}{}
 
 ### Preamble completion (blink.cmp)
 
-Type `@` at the start of a line outside `\begin{document}` to trigger completion of the `.tex` fragments in your configured `preamble_folder`. The documentation window previews the fragment, and accepting an item inserts its contents in place of the `@`.
+Type `@` at the start of a line above `\begin{document}`. The menu lists the `.tex` fragments it can find, with a preview of each in the documentation window.
 
-The folder is rescanned on every completion, so a fragment added mid-session shows up without restarting Neovim.
+Nothing ships in it. A fragment is any `.tex` file in one of the preamble folders, and its first `%` comment line becomes the description shown in the menu:
+
+```tex
+% Standard mathematics packages
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{cleveref}
+```
+
+Saved as `preamble/packages.tex`, that appears as `packages` the next time `@` is typed; the folders are rescanned per keystroke, so nothing needs restarting.
+
+Two folders are searched, and a name found in the first shadows the second:
+
+| Folder | Default | Accepting a fragment |
+|---|---|---|
+| **project**: a relative entry, found by walking up from the document | `preamble` | writes `\input{...}` |
+| **library**: an absolute entry | `preamble/` in your Neovim config | inserts the contents |
+
+The split is not a preference. A project's fragment travels with the document, so `\input` keeps twelve chapters reading one file; `\input` of a library path names a directory on one machine, so a document that borrows from the library has to carry what it borrowed to compile anywhere else. The menu labels each item with its origin and what accepting it will write.
+
+`\input` paths resolve from the main file, which is where latexmk runs, so a fragment referenced from `chapters/three.tex` still points at the right place. When a relative path cannot be formed at all, the fragment is inserted instead of writing an absolute one.
+
+```lua
+preamble = {
+  folders = { "preamble", "~/Documents/LaTeX/preamble" },
+  action  = "insert",   -- or "input", to override the rule above entirely
+}
+```
+
+`:checkhealth noethervim-tex` reports which folders resolved and how many fragments each holds.
 
 ### Treesitter highlights
 

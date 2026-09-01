@@ -64,33 +64,54 @@ function M.get_visual_text(args, parent)
 	return parent.snippet.env.LS_SELECT_RAW
 end
 
----Returns whether the cursor is at the start of a line with a ":" (for tcolorbox
---environments like :thm, :defn, etc.)
+--- Text on the current line before the cursor.
+local function before_cursor()
+	return vim.api
+		.nvim_get_current_line()
+		:sub(1, vim.api.nvim_win_get_cursor(0)[2])
+end
+
+--- Whether nothing but the trigger (and indentation) precedes the cursor.
+---
+--- These used to test `before:gsub(pattern, ''):match('^$')`, which is only
+--- empty when there is no leading whitespace at all, so every one of them
+--- answered false on an indented line. LuaSnip's own `line_begin` allows
+--- indentation, and so does this.
+---@param before string
+---@param trigger_pattern string  what the trigger itself may have left behind
+---@return boolean
+local function only_trigger_before(before, trigger_pattern)
+	return before:gsub(trigger_pattern, ''):match('^%s*$') ~= nil
+end
+
+---Whether the cursor is at the start of a line, allowing a `:` trigger, and
+---inside the document. For the `:thm` / `:defn` family.
 ---@return boolean
 function M.at_line_start_tcolor(_, _)
 	local in_doc = vim.fn["vimtex#env#is_inside"]('document')
-	return (vim.api
-	.nvim_get_current_line()
-	:sub(1, vim.api.nvim_win_get_cursor(0)[2])
-	:gsub(':%w*', '')
-	:match('^$') ~= nil) and (in_doc[1] > 0 and in_doc[2] > 0)
+	return only_trigger_before(before_cursor(), ':%w*')
+		and (in_doc[1] > 0 and in_doc[2] > 0)
 end
 
+---Whether the cursor is at the start of a line and inside the document.
+---
+---Public: personal snippet files use it as a `show_condition`, so that a
+---line-opening trigger does not clutter the menu mid-sentence.
+---@return boolean
 function M.at_line_start(_, _)
 	local in_doc = vim.fn["vimtex#env#is_inside"]('document')
-	return (vim.api
-	.nvim_get_current_line()
-	:sub(1, vim.api.nvim_win_get_cursor(0)[2])
-	:gsub('%w*', '')
-	:match('^$') ~= nil) and (in_doc[1] > 0 and in_doc[2] > 0)
+	return only_trigger_before(before_cursor(), '%w*')
+		and (in_doc[1] > 0 and in_doc[2] > 0)
 end
 
+---Whether the cursor is at the start of a line, with no LaTeX test at all.
+---
+---Public, and used outside this plugin: it is the one line-start predicate
+---that works in any filetype, which is what a snippet file for a language
+---with meaningful indentation wants.
+---@return boolean
 function M.line_start(_, _)
-	return (vim.api
-	.nvim_get_current_line()
-	:sub(1, vim.api.nvim_win_get_cursor(0)[2])
-	:gsub('%w*', '')
-	:match('^$') ~= nil)
+	return only_trigger_before(before_cursor(), '%w*')
 end
 
 
@@ -216,15 +237,12 @@ end
 tex_utils.in_tikz = function() -- TikZ picture environment detection
 	return tex_utils.in_env("tikzpicture")
 end
---- beginning of line and in preamble (i.e., not in document environemnt)
+--- Beginning of a line, above `\begin{document}`. Indentation is allowed, so
+--- a preamble snippet still fires inside an indented conditional block.
 ---@return boolean
 tex_utils.in_preamble = function()
-	local beginning = vim.api
-		.nvim_get_current_line()
-		:sub(1, vim.api.nvim_win_get_cursor(0)[2])
-		:gsub('%w*', '')
-		:match('^$') ~= nil
-	return beginning and (not tex_utils.in_document())
+	return only_trigger_before(before_cursor(), '%w*')
+		and (not tex_utils.in_document())
 end
 
 M.tex_utils = tex_utils
