@@ -56,7 +56,7 @@ return
 		-- Auto-brace command: captures \cmd and expands to \cmd{<cursor>}
 	-- place holder
 	s(
-		{trig = 'ph', wordtrig = 'true', name = 'place holder'},
+		{trig = 'ph', wordTrig = true, name = 'place holder'},
 		t('\\placeholder'),
 		{
 			show_condition = helper.at_line_start

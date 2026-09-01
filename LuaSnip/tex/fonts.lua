@@ -60,15 +60,6 @@ return
 				condition = tex_utils.in_text,
 			}
 		),
-		s(
-			{ trig = "BB", wordTrig = true, name = 'bold'},
-			fmta("\\textbf{<>}", {
-				d(1, get_visual),
-			}),
-			{
-				condition = tex_utils.in_mathzone,
-			}
-		),
 		-- bold-italic
 		s(
 			{ trig = "bi",  wordTrig = true, name = 'bold-italic'},

@@ -84,7 +84,7 @@ return
 		{trig = 'fdvsp', name = 'finite dimensional vector space'},
 		t('finite dimensional vector space')	),
 	s(
-		{trig = 'VSP', name = 'vector space', wortTrig = true},
+		{trig = 'VSP', name = 'vector space', wordTrig = true},
 		t('vector space')	),
 	s(
 		{trig = 'IPSP', name = 'inner product space'},
@@ -192,7 +192,7 @@ return
 
 	-- such that (in text)
 	s(
-		{trig = '(%s+)st ', regTrig=true, wortTrig=false, name = 'such that'},
+		{trig = '(%s+)st ', regTrig=true, wordTrig = false, name = 'such that'},
 		{
 			f(function(_, snip) return snip.captures[1] end),
 			t('such that '),

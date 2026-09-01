@@ -7,11 +7,8 @@ local isn = ls.indent_snippet_node
 local t = ls.text_node
 local i = ls.insert_node
 local f = ls.function_node
-local c = ls.choice_node
-local d = ls.dynamic_node
 local r = ls.restore_node
 local events = require("luasnip.util.events")
-local ai = require("luasnip.nodes.absolute_indexer")
 local extras = require("luasnip.extras")
 local l = extras.lambda
 local rep = extras.rep
@@ -136,8 +133,14 @@ tex_utils.in_text = function()
 	return ( not tex_utils.in_mathzone() ) and (in_doc[1] > 0 and in_doc[2] > 0)
 end
 
-tex_utils.beginning_text = function()
-	return (not tex_utils.in_mathzone()) and line_begin and tex_utils.in_document()
+--- Line start, in text, inside the document. Takes the LuaSnip condition
+--- signature because `line_begin` is a condition object: it has to be called
+--- with (line_to_cursor, matched_trigger), and referencing it bare is merely
+--- truthy, which is what let this fire mid-sentence.
+tex_utils.beginning_text = function(line_to_cursor, matched_trigger, _captures)
+	return (not tex_utils.in_mathzone())
+		and tex_utils.in_document()
+		and line_begin(line_to_cursor, matched_trigger) ~= nil
 end
 
 tex_utils.in_comment = function() -- comment detection
@@ -217,33 +220,6 @@ function M.square_mat(args, snip, opts)
 	return sn(nil, nodes)
 end
 
-
-function M.table_node(args, parent, opts)
-	local tabs = {}
-	local count
-	table = args[1][1]:gsub("%s", ""):gsub("|", "")
-	count = table:len()
-	for j = 1, count do
-		local iNode
-		iNode = i(j)
-		tabs[2 * j - 1] = iNode
-		if j ~= count then
-			tabs[2 * j] = t(" & ")
-		end
-	end
-	return sn(nil, tabs)
-end
-
-Rec_table = function()
-	return sn(nil, {
-		c(1, {
-			t({ "" }),
-			sn(nil, { t({ "\\\\", "" }), d(1, M.table_node, { ai[1] }), d(2, Rec_table, { ai[1] }) }),
-		}),
-	})
-end
-
-M.rec_table = Rec_table
 
 -- ┌────────────────┐
 -- │ Make a ref Tag │

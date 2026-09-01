@@ -228,7 +228,7 @@ return
 	),
 	-- square brakets
 	s(
-		{trig = '[[', wordtrig='false', name='square brakets'},
+		{trig = '[[', wordTrig = false, name='square brakets'},
 		{t('\\left['), d(1, get_visual_node), t('\\right]')},
 		{
 			condition = tex_utils.in_mathzone,
@@ -237,7 +237,7 @@ return
 	),
 	-- round brakets
 	s(
-		{trig = '((', wordtrig='false', name='Parenthesis'},
+		{trig = '((', wordTrig = false, name='Parenthesis'},
 		{t('\\left('), d(1, get_visual_node), t('\\right)')},
 		{
 			condition = tex_utils.in_mathzone,
@@ -246,7 +246,7 @@ return
 	),
 	-- abs braces
 	s(
-		{trig = '||', wordtrig='false', name='Parenthesis'},
+		{trig = '||', wordTrig = false, name='Parenthesis'},
 		{t('\\left|'), d(1, get_visual_node), t('\\right|')},
 		{
 			condition = tex_utils.in_mathzone,
@@ -255,7 +255,7 @@ return
 	),
 	-- angle brakets
 	s(
-		{trig = '<<', name='set', wordtrig='false', dscr='set with optional set-builder notation'},
+		{trig = '<<', name='set', wordTrig = false, dscr='set with optional set-builder notation'},
 		fmta([[
 		\langle <> \rangle
 		]],
@@ -453,7 +453,7 @@ return
 	s(
 		{trig = 'der', name='derivation'},
 		fmta([[
-		\left.\\frac{\\partial }{\\partial <>}\right|_{<>}
+		\left.\frac{\partial }{\partial <>}\right|_{<>}
 		]],
 		{
 			i(1, 'x^i'),
@@ -565,15 +565,6 @@ return
 	-- 		show_condition = tex_utils.in_mathzone,
 	-- 	}
 	-- ),
-	-- == becomes &=
-	s(
-		{trig = '==', name='&=', description = 'align environment equals'},
-		t('&='),
-		{
-			condition = tex_utils.in_align,
-			show_condition = tex_utils.in_align,
-		}
-	),
 	--  ╒══════════════════════════════════════════════════════════╕
 	--  │                         reg-trig                         │
 	--  ╘══════════════════════════════════════════════════════════╛
@@ -605,20 +596,6 @@ return
 			show_condition = tex_utils.in_text,
 		}
 	),
-	-- a_1n.. -> a_1, a_2, ... a_n
-	s(
-		{trig = "([%w_^]+)([01])([%w])([%S]+)?%.%.", name = 'here'},
-		{
-			t('not yet implimented')
-		},
-		{
-			condition = tex_utils.in_text,
-			show_condition = tex_utils.in_text,
-		}
-
-	),
-
-
 	s({trig = "UU", name = 'underline'}, {
 		t('\\underline{'),
 		d(1, get_visual_insert_node),
