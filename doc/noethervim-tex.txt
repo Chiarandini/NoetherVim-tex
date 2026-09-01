@@ -44,7 +44,7 @@ mathematical writing. It provides:
 - Treesitter textobject navigation for theorem-proof workflows
 - blink.cmp completion sources for preamble fragments and figure names
 - Custom treesitter highlight queries
-- Spell dictionary of 900+ mathematical and academic terms
+- Spell dictionary of about a thousand mathematical and academic terms
 
 The plugin is standalone but integrates seamlessly with NoetherVim as
 part of its `latex` bundle.
@@ -54,24 +54,24 @@ part of its `latex` bundle.
 
 Required: ~
 - Neovim >= 0.10
-- LuaSnip — snippet engine
-- VimTeX — environment and math zone detection
-- Treesitter `latex` parser — for textobjects and highlights
+- LuaSnip: snippet engine
+- VimTeX: environment and math zone detection
+- Treesitter `latex` parser: for textobjects and highlights
 
 Optional: ~
-- blink.cmp — for the preamble and figure completion sources
+- blink.cmp: for the preamble and figure completion sources
 
 ==============================================================================
 3. INSTALLATION                                    *noethervim-tex-install*
 
 With lazy.nvim: >lua
-    { "Chiarandini/noethervim-tex",
+    { "Chiarandini/NoetherVim-tex",
       ft = "tex",
       opts = {},
     }
 <
 If using NoetherVim, the plugin is already included in the `latex`
-bundle — no extra setup needed.
+bundle, with no extra setup needed.
 
 ==============================================================================
 4. CONFIGURATION                                    *noethervim-tex-config*
@@ -106,6 +106,24 @@ Options: ~
     `extra_snippet_paths`  (table, default: {})
         Additional directories for LuaSnip to lazy-load snippets from.
 
+    `follow`               (table|false, default: enabled)
+        PDF-follows-cursor. `false` skips it entirely. Keys:
+            `event`     ("moved"|"held", default: "moved")
+                        "held" waits for the cursor to stop; it costs
+                        less and feels a beat behind.
+            `debounce`  (integer, default: 150)
+                        Quiet period before a sync, in ms.
+        Off per buffer until asked for: `:VimtexFollowToggle` turns it
+        on for the current buffer, since a forward search is a viewer
+        round-trip and paying it on every cursor movement is a cost
+        most editing does not want.
+
+    `snippets`             (table, default: both false)
+        Snippet sets beyond the ones that work in any LaTeX document.
+            `conventions`  (boolean) two-argument theorem family
+            `acronyms`     (boolean) prose shorthand
+        See |noethervim-tex-snippets|.
+
     `theorem_highlight`    (boolean, default: true)
         Colors the name argument of `\begin{thm}{label}{Name}`; see
         |noethervim-tex-highlights|.
@@ -125,7 +143,7 @@ Options: ~
             `sections`            (boolean, default: true)
 
 Override via lazy.nvim in user plugins: >lua
-    { "Chiarandini/noethervim-tex", opts = {
+    { "Chiarandini/NoetherVim-tex", opts = {
         preamble = { folders = { "preamble", "~/my/preambles/" } },
         textobjects = false,
     } }
@@ -189,7 +207,7 @@ Vim's `ip` is delimited by blank lines and nothing else, which is the
 wrong notion of "paragraph" in a tex document. Display math, list
 environments and theorem bodies are routinely written with no blank line
 around them, so `vip` on a line of writing swallows the equation below it
-and the writing after that — three unrelated things, one selection.
+and the writing after that: three unrelated things, one selection.
 
 `ig` / `ag` break on structure as well. A paragraph is a maximal run of
 consecutive lines that does not cross:
@@ -214,7 +232,7 @@ cases: inside `align*` the object is the math body, because the
 continuation lines, because the next `\item` ends it.
 
 A boundary line is a paragraph of its own, so the object never fails to
-answer — `vig` on `\begin{align*}` selects that line. To take an
+answer; `vig` on `\begin{align*}` selects that line. To take an
 environment as a whole, use VimTeX's `ie` / `ae`.
 
 Set `override_paragraph = true` and the two objects trade keys, which is
@@ -229,7 +247,7 @@ Both notions stay one keystroke away either way, and neither key is a
 duplicate of the other. `iP` / `aP` is deliberately left alone: in a
 vimtex buffer that is already the section text object. The `}` and `{`
 motions are untouched too, so `V}` still works. >lua
-    { "Chiarandini/noethervim-tex", opts = {
+    { "Chiarandini/NoetherVim-tex", opts = {
         paragraph = { override_paragraph = true },
     } }
 <
@@ -352,8 +370,8 @@ LaTeX-encoded accented names.
 
 8.1 Math vocabulary                            *noethervim-tex-spell-math*
 
-`spell/en.utf-8.add` lists 900+ mathematical and academic terms so
-they are not flagged by Neovim's spell checker. Covers:
+`spell/en.utf-8.add` lists about a thousand mathematical and academic
+terms, so they are not flagged by Neovim's spell checker. Covers:
 
 - Mathematical concepts (homology, cohomology, isomorphism, ...)
 - Proper names (Noetherian, Riemann, Galois, ...)
@@ -465,8 +483,12 @@ diagnostic float.  Toggle at runtime with
 ==============================================================================
 9. SNIPPETS                                      *noethervim-tex-snippets*
 
-All snippets are LuaSnip snippets loaded from `LuaSnip/tex/`. They are
-organized into five files by category.
+LuaSnip snippets, in two groups. `LuaSnip/tex/` is always on and holds
+only what compiles in any LaTeX document. `snippets/` holds two sets that
+ship switched off, `conventions` and `acronyms`, each of which assumes
+something about you rather than about LaTeX. Switch them on with: >lua
+    snippets = { conventions = true, acronyms = true }
+<
 
 Snippets are either manual (expand with LuaSnip expand key) or auto
 (expand immediately when the trigger is typed in the correct context).
@@ -480,6 +502,12 @@ and the selection wraps into the expanded snippet.
 Structured LaTeX environments with auto-generated labels and reference
 tags. Titles are automatically converted to title case and abbreviated
 reference labels.
+
+The `:` triggers below are the `conventions` set and are OFF by default.
+They emit `\begin{defn}{label}{Name}`, a two-argument form that needs
+declarations your preamble may not have. The LaTeX setup guide at
+https://nathanaelsrawley.com/noethervim/guides/latex-setup/ writes them
+out.
 
 Manual triggers (`:` prefix): ~
 
@@ -606,8 +634,6 @@ node to cycle between no label and \label{prefix:...}.
     `SSS`       \subsection{}
     `SS2`       \subsubsection{}
     `SS*`       \subsection*{}
-    `RED`       \textcolor{red}{}
-    `GREEN`     \textcolor{green}{}
 
 Manual: ~
 
@@ -617,6 +643,10 @@ Manual: ~
 9.5 TEXT ABBREVIATIONS                       *noethervim-tex-abbreviations*
 
 Auto-expanding abbreviations for common mathematical phrases.
+
+The `acronyms` set, OFF by default. It needs no preamble; it is off
+because it is one writer's vocabulary, and `fg` and `st` shadow real
+words.
 
     `tfae`              the following are equivalent
     `Tfae`              The following are equivalent
@@ -722,6 +752,12 @@ Other helpers: ~
     `makeRefTag(str)`           Generate abbreviated reference labels
     `subfigures(args, snip)`    Generate N subfigure nodes
     `in_latex()`                Detect LaTeX math in non-LaTeX files
+    `at_line_start()`           Only indentation before the cursor,
+                                inside the document
+    `at_line_start_tcolor()`    The same, allowing a `:` trigger
+    `line_start()`              Only indentation before the cursor,
+                                any filetype
+    `figure_path()`             The figure folder for this document
 
 ==============================================================================
 11. STRUCTURE                                    *noethervim-tex-structure*
@@ -730,18 +766,25 @@ Other helpers: ~
     noethervim-tex/
     |-- lua/noethervim-tex/
     |   |-- init.lua                    setup, config, public API
+    |   |-- health.lua                  :checkhealth noethervim-tex
     |   |-- luasnip_helper.lua          shared snippet utilities
-    |   |-- treesitter_textobjects.lua  navigation keymaps
+    |   |-- treesitter_textobjects.lua  navigation motions
+    |   |-- theorem_highlight.lua       colours a two-argument {Name}
+    |   |-- paragraph.lua               writing paragraph (ig/ag)
+    |   |-- follow.lua                  PDF-follows-cursor
+    |   |-- accent_spell/               LaTeX-accent spell checking
     |   `-- sources/
     |       |-- preambles.lua           blink.cmp preamble source
     |       `-- figures.lua             blink.cmp figure-name source
-    |-- LuaSnip/tex/
+    |-- LuaSnip/tex/                    always on: any document
     |   |-- math.lua                    math mode snippets
     |   |-- environments.lua            environment snippets
     |   |-- fonts.lua                   text formatting snippets
     |   |-- commands.lua                document structure snippets
-    |   |-- preamble.lua                preamble templates
-    |   `-- text-Acronym.lua            text abbreviations
+    |   `-- preamble.lua                document and preamble skeletons
+    |-- snippets/                       off by default, one switch each
+    |   |-- conventions/tex/            two-argument theorem family
+    |   `-- acronyms/tex/               prose shorthand
     |-- queries/latex/
     |   |-- textobjects.scm             one list-item capture, for
     |   |                               nvim-treesitter-textobjects users

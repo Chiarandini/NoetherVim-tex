@@ -1,6 +1,6 @@
 # noethervim-tex
 
-A LaTeX companion plugin for Neovim, built for mathematical writing. Provides context-aware LuaSnip snippets, treesitter textobject navigation, completion sources for preamble fragments and figure names, custom syntax highlights, and a spell dictionary of 900+ mathematical terms.
+A LaTeX companion plugin for Neovim, built for mathematical writing. Provides context-aware LuaSnip snippets, treesitter textobject navigation, completion sources for preamble fragments and figure names, custom syntax highlights, and a spell dictionary of about a thousand mathematical terms.
 
 Standalone by design, but integrates seamlessly with [NoetherVim](https://github.com/Chiarandini/NoetherVim) as part of its `latex` bundle.
 
@@ -34,7 +34,7 @@ Optional:
 With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
-{ "Chiarandini/noethervim-tex",
+{ "Chiarandini/NoetherVim-tex",
   ft = "tex",
   opts = {},
 }
@@ -73,7 +73,7 @@ require("noethervim-tex").setup({
 Or via lazy.nvim `opts`:
 
 ```lua
-{ "Chiarandini/noethervim-tex", opts = {
+{ "Chiarandini/NoetherVim-tex", opts = {
     preamble = { folders = { "preamble", "~/my/preambles/" } },
     textobjects = false,
 } }
@@ -85,6 +85,7 @@ Or via lazy.nvim `opts`:
 | `preamble.action` | `"insert"` \| `"input"` | by folder | Forces one operation for every fragment |
 | `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
+| `follow` | table \| `false` | enabled | PDF-follows-cursor; `{ event = "moved"\|"held", debounce = 150 }`, `false` skips it |
 | `theorem_highlight` | boolean | `true` | Colors the name argument of `\begin{thm}{label}{Name}` |
 | `textobjects` | table \| boolean | enabled | Treesitter navigation motions; `false` disables them, a table configures names and keys |
 | `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
@@ -98,6 +99,8 @@ Or via lazy.nvim `opts`:
 | `accent_spell.severity` | integer | `INFO` | `vim.diagnostic.severity.{HINT,INFO,WARN,ERROR}` |
 | `accent_spell.debounce_ms` | integer | `250` | Refresh debounce window |
 | `accent_spell.decoder_extras` | table | `{}` | `{ [accent..letter] = "unicode" }` overrides |
+| `snippets.conventions` | boolean | `false` | Two-argument theorem family; see [Switchable sets](#switchable-sets) |
+| `snippets.acronyms` | boolean | `false` | Prose shorthand; see [Switchable sets](#switchable-sets) |
 
 ---
 
@@ -230,7 +233,7 @@ The first is machinery and the second is prose, so the second is painted with `t
 
 Two spell additions ship with the plugin:
 
-- `spell/en.utf-8.add`: 900+ mathematical and academic terms (homomorphism, Noetherian, cohomology, …).
+- `spell/en.utf-8.add`: about a thousand mathematical and academic terms (homomorphism, Noetherian, cohomology, …).
 - `spell/accents.utf-8.add`: Unicode forms of common LaTeX-accented proper nouns — Kähler, Hölder, Erdős, Poincaré, Schrödinger, Möbius, Bézier, Bézout, Fréchet, Brézis, naïve, café, résumé, étalé, plus a handful of broader entries.
 
 Both are compiled to `.spl` automatically on plugin load and appended to your spellfile list.
@@ -283,11 +286,24 @@ See `:h noethervim-tex-accent-spell` for the full reference.
 
 ## Snippets
 
-All snippets are LuaSnip snippets loaded from the plugin's `LuaSnip/tex/` directory. They are organized into six files by category. Many support visual selection — select text, press the snippet trigger, and the selection wraps into the expanded snippet.
+LuaSnip snippets, in two groups. `LuaSnip/tex/` is always on and holds only what compiles in any LaTeX document. `snippets/` holds two sets that ship switched off, `conventions` and `acronyms`, each of which assumes something about you rather than about LaTeX; see [Switchable sets](#switchable-sets).
+
+Many support visual selection: select text, press the snippet trigger, and the selection wraps into the expanded snippet.
 
 Snippets are either **manual** (expand with the LuaSnip expand key) or **auto** (expand immediately when the trigger is typed in the correct context).
 
 ![Auto-expanding snippets in and out of math zones](assets/snippets.gif)
+
+### Switchable sets
+
+```lua
+snippets = { conventions = true, acronyms = true }   -- both default false
+```
+
+- **`conventions`**: the theorem family as `:thm`, `:defn`, `:prop`, `:lem`, `:cor`, `:example`, `:exercise` and `:box`, in the two-argument `\begin{defn}{label}{Name}` form with an `\index` entry. Off because that form needs declarations a reader's preamble may not have; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes them out.
+- **`acronyms`**: prose shorthand, where `tfae` becomes "the following are equivalent" and `wlog`, `wrt`, `ftsoc`, `SES` and `iff` do the same. Off for a different reason: it needs no preamble at all, it is simply one writer's vocabulary, and `fg` and `st` shadow real words.
+
+Everything outside these two works in any LaTeX document, emitting only base LaTeX plus what `mathpkgs` installs.
 
 ### Preamble
 
@@ -307,6 +323,8 @@ line (see [Preamble completion](#preamble-completion-blinkcmp)).
 ### Environments
 
 Structured LaTeX environments with auto-generated labels and reference tags.
+
+> The `:` triggers below are the `conventions` set and are **off by default**. They emit `\begin{defn}{label}{Name}`, a two-argument form that needs declarations your preamble may not have. Turn them on with `snippets = { conventions = true }`; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes out the declarations.
 
 **Manual triggers** (`:` prefix):
 
@@ -451,13 +469,13 @@ Auto triggers for sectioning commands with optional labels (cycle with choice no
 | `SSS` | `\subsection{}` |
 | `SS2` | `\subsubsection{}` |
 | `SS*` | `\subsection*{}` |
-| `RED` | `\textcolor{red}{}` |
-| `GREEN` | `\textcolor{green}{}` |
 | `href` | `\href{url}{display}` (manual) |
 
 ### Text abbreviations
 
 Auto-expanding abbreviations for common mathematical phrases.
+
+> The `acronyms` set, **off by default**. It needs no preamble; it is off because it is one writer's vocabulary, and `fg` and `st` shadow real words. Turn it on with `snippets = { acronyms = true }`.
 
 | Trigger | Expands to |
 |---|---|
@@ -526,6 +544,10 @@ local get_visual = helper.get_visual_node
 | `makeRefTag(str)` | Generate abbreviated reference labels |
 | `subfigures(args, snip)` | Generate N subfigure nodes |
 | `in_latex()` | Detect LaTeX math in non-LaTeX files (treesitter) |
+| `at_line_start()` | Nothing but indentation before the cursor, inside the document |
+| `at_line_start_tcolor()` | The same, allowing a `:` trigger |
+| `line_start()` | Nothing but indentation before the cursor, any filetype |
+| `figure_path()` | The figure folder for this document, relative to it |
 
 ---
 
@@ -539,8 +561,10 @@ noethervim-tex/
 │   ├── init.lua                  <- setup, config, public API
 │   ├── health.lua                <- :checkhealth noethervim-tex
 │   ├── luasnip_helper.lua        <- shared snippet utilities
-│   ├── treesitter_textobjects.lua<- navigation keymaps
+│   ├── treesitter_textobjects.lua<- navigation motions
+│   ├── theorem_highlight.lua     <- colours the {Name} of a two-arg theorem
 │   ├── paragraph.lua             <- writing-paragraph text object (ig/ag)
+│   ├── follow.lua                <- PDF-follows-cursor (:VimtexFollowToggle)
 │   ├── accent_spell/
 │   │   ├── init.lua              <- module entrypoint, public API
 │   │   ├── decoder.lua           <- (accent, letter) -> Unicode
@@ -548,13 +572,17 @@ noethervim-tex/
 │   │   ├── diagnostics.lua       <- emit/clear vim.diagnostic
 │   │   └── commands.lua          <- :NoetherTexAccent* commands
 │   └── sources/
-│       └── preambles.lua         <- blink.cmp preamble source
-├── LuaSnip/tex/
+│       ├── preambles.lua         <- blink.cmp preamble source
+│       └── figures.lua           <- blink.cmp figure-name source
+├── LuaSnip/tex/                  <- always on: works in any document
 │   ├── math.lua                  <- math mode snippets
 │   ├── environments.lua          <- environment snippets
 │   ├── fonts.lua                 <- text formatting snippets
 │   ├── commands.lua              <- document structure snippets
-│   └── text-Acronym.lua          <- text abbreviations
+│   └── preamble.lua              <- document and preamble skeletons
+├── snippets/                     <- off by default, one switch each
+│   ├── conventions/tex/theorems.lua  <- two-argument theorem family
+│   └── acronyms/tex/acronyms.lua     <- prose shorthand
 ├── queries/latex/
 │   ├── textobjects.scm           <- one list-item capture, for readers who
 │   │                                run nvim-treesitter-textobjects
