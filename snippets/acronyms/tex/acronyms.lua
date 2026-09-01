@@ -39,7 +39,6 @@ local get_visual_insert_node = helper.get_visual_insert_node
 local tex_utils = helper.tex_utils
 local mat = helper.mat
 
--- may still be useful in the future: /Users/nathanaelchwojko-srawkey/Library/Group Containers/UBF8T346G9.SyncClientSuite/.noindex//Documents
 
 
 
@@ -49,8 +48,9 @@ local mat = helper.mat
 -- └───────────────────────────────┘
 -- https://castel.dev/post/lecture-notes-1/
 
--- NOTE: "bc" -> "because" is handeled by abolish for its more robust edge case
--- completion (in ftplugin/tex.lua)
+-- NOTE: "bc" -> "because" is deliberately absent. vim-abolish handles that
+-- kind of word substitution with better edge cases (plurals, capitalisation),
+-- and it belongs in a reader's own config rather than here.
 return
 --  ┌                                                          ┐
 --  │                     manual triggers                      │

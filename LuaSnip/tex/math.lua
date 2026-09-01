@@ -29,7 +29,6 @@ local tex_utils = helper.tex_utils
 local mat = helper.mat
 local square_mat = helper.square_mat
 
--- may still be useful in the future: /Users/nathanaelchwojko-srawkey/Library/Group Containers/UBF8T346G9.SyncClientSuite/.noindex//Documents
 
 
 
@@ -608,77 +607,3 @@ return
 	}),
 
 }
-
---
--- #context "isMath()"
--- snippet "([\\a-zA-Z0-9_\^]+)([)\_\^])([01])([\w\d])([\S]+)?\.\." "create a_1, a_2, ..., a_n" r
--- `!p
--- #x_1n..\times => group(1) = x  group(2) = _  group 3 = 1 or 0, group 4 = n   group(5) = \times
--- snip.rv = match.group(1) #first element
--- snip.rv += match.group(2)+match.group(3) #( _1 or ^1 ) or (_0 or ^0)
--- snip.rv += ", " if match.group(5) is None else match.group(4) + " " #, or special symbol
--- snip.rv += match.group(1) #
--- snip.rv += match.group(2)+"2" if match.group(3) =="1" else match.group(2)+"1"
--- snip.rv += ", ..., " if match.group(5) is None else match.group(5) + " \cdots " + match.group(5) + " "
--- snip.rv += match.group(1)
--- snip.rv += match.group(2)
--- snip.rv += match.group(4)`
--- endsnippet
---
---
--- # }]}
--- # Fraction Snippets {[{
--- # ========================================================================
--- context "isMath()"
--- snippet FF "fraction"
--- \frac{${1:${VISUAL}}}{$2}$0
--- endsnippet
---
--- #context "isMath()"
--- #snippet '^.*\)/' "() Fraction" wrA
--- #`!p
--- #stripped = match.string[:-1]
--- #depth = 0
--- #i = len(stripped) - 1
--- #while True:
--- 	#if stripped[i] == ')': depth += 1
--- 	#if stripped[i] == '(': depth -= 1
--- 	#if depth == 0: break;
--- 	#i -= 1
--- #snip.rv = stripped[0:i] + "\\frac{" + stripped[i+1:-1] + "}"
--- #`{$1}$0
--- #endsnippet
---
--- #priority -1
--- #context "isMath()"
--- #snippet "([\w\'\"\\\d\_\^\(\)\{\}\[\]\+\-]+)\/([\w \'\"\\\d\_\^\(\)\{\}\[\]\+\-]+)" "fraction" r
--- #\frac{`!p snip.rv = match.group(1)`}{`!p snip.rv = match.group(2)`}
--- #endsnippet
---
--- priority -1
--- context "isMath()"
--- snippet "([\w\'\"\\\d\_\^\(\)\{\}\[\]\+\-]+)\//" "fraction" r
--- \frac{`!p snip.rv = match.group(1)`}{$1}$0
--- endsnippet
--- # }]}
---
--- # Fraction Snippets {[{
--- # ========================================================================
--- snippet sympy "sympy block " w
--- sympy $1 sympy$0
--- endsnippet
---
--- priority 10
--- snippet 'sympy(.*)sympy' "evaluate sympy" wr
--- `!p from sympy import *
--- x,y,z,t = symbols('x y z t')
--- k,m,n = symbols('k m n', integer=True)
--- f,g,h = symbols('f g h', cls=Function)
--- init_printing()
--- snip.rv = eval('latex(' + match.group(1).replace('\\','') \
--- .replace('^', '**') \
--- .replace('{','(')\
--- .replace('}', ')') + ')')`
--- endsnippet
--- # }]}
---

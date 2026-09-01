@@ -26,7 +26,6 @@ local get_visual = helper.get_visual_node
 local get_visual_insert = helper.get_visual_insert_node
 local tex_utils = helper.tex_utils
 
--- may still be useful in the future: /Users/nathanaelchwojko-srawkey/Library/Group Containers/UBF8T346G9.SyncClientSuite/.noindex//Documents
 
 -- ┌──────────────────────┐
 -- │ Custom Function Here │

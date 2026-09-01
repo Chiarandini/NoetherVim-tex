@@ -161,16 +161,6 @@ function M.token_under_cursor()
 end
 local token_under_cursor = M.token_under_cursor
 
-local function resolve_target(word)
-  if word and word ~= "" then
-    local decoder = require("noethervim-tex.accent_spell.decoder")
-    return decoder.decode(word) or word
-  end
-  local tok = token_under_cursor()
-  if not tok then return nil end
-  return tok.decoded
-end
-
 ---Add a word to the user spellfile.  If a word is given explicitly
 ---(decoded if it's a LaTeX form), uses it; otherwise looks for an
 ---accented token under the cursor; otherwise falls through to vim's
