@@ -106,6 +106,10 @@ Options: ~
     `extra_snippet_paths`  (table, default: {})
         Additional directories for LuaSnip to lazy-load snippets from.
 
+    `theorem_highlight`    (boolean, default: true)
+        Colors the name argument of `\begin{thm}{label}{Name}`; see
+        |noethervim-tex-highlights|.
+
     `textobjects`          (table|boolean, default: enabled)
         Treesitter navigation motions. `false` disables them; a table
         configures which environments each motion matches and which keys
@@ -321,12 +325,24 @@ A string, an absolute path, or a function returning either also works.
 ==============================================================================
 7. TREESITTER HIGHLIGHTS                       *noethervim-tex-highlights*
 
-Custom treesitter highlight queries (extend the default latex queries):
+Theorem tags: ~
 
-- Theorem environment tags: highlights the reference tag in theorem
-  boxes (defn, prop, thm, lem, cor, titledBox, example).
-- Frac mismatch detection: highlights mismatched `}` in `\frac{}{}`
-  arguments as `@error`.
+An environment written in the two-argument form carries a label and a
+name: >tex
+    \begin{thm}{pythagoras}{Pythagorean Theorem}
+<
+The first is machinery and the second is prose, so the second is painted
+with `texRefArg`, VimTeX's group for a reference argument, which every
+colorscheme already themes. Nothing is said about which environment names
+qualify, so it works whatever you call your theorems.
+
+Set `theorem_highlight = false` to turn it off.
+
+Frac mismatch: ~
+
+The closing `}` of a `\frac{...}` argument is highlighted as an error when
+the argument still has an unclosed `(`, which is the usual way a fraction
+ends up malformed.
 
 ==============================================================================
 8. SPELL                                              *noethervim-tex-spell*

@@ -85,6 +85,7 @@ Or via lazy.nvim `opts`:
 | `preamble.action` | `"insert"` \| `"input"` | by folder | Forces one operation for every fragment |
 | `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
+| `theorem_highlight` | boolean | `true` | Colors the name argument of `\begin{thm}{label}{Name}` |
 | `textobjects` | table \| boolean | enabled | Treesitter navigation motions; `false` disables them, a table configures names and keys |
 | `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
 | `paragraph.key` | string | `"g"` | Letter it binds under, as `i<key>` / `a<key>` |
@@ -215,9 +216,15 @@ preamble = {
 
 ### Treesitter highlights
 
-Custom highlight queries for:
-- Theorem environment tags (defn, prop, thm, lem, cor, titledBox, example)
-- Mismatched `}` in `\frac{}{}` arguments (highlighted as error)
+**Theorem tags.** An environment written in the two-argument form carries a label and a name:
+
+```tex
+\begin{thm}{pythagoras}{Pythagorean Theorem}
+```
+
+The first is machinery and the second is prose, so the second is painted with `texRefArg`, VimTeX's group for a reference argument, which every colorscheme already themes. Nothing is said about which environment names qualify, so it works whatever you call your theorems. Set `theorem_highlight = false` to turn it off.
+
+**Frac mismatch.** The closing `}` of a `\frac{...}` argument is highlighted as an error when the argument still has an unclosed `(`, which is the usual way a fraction ends up malformed.
 
 ### Spell dictionary
 

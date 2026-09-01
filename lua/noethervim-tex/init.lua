@@ -76,6 +76,9 @@ function M.setup(opts)
     -- environment names each one matches, and which keys it binds). See
     -- noethervim-tex.treesitter_textobjects.
     textobjects         = opts.textobjects,
+    -- Colours the second argument of `\begin{thm}{label}{Name}`; `false`
+    -- switches it off. See noethervim-tex.theorem_highlight.
+    theorem_highlight   = opts.theorem_highlight,
     -- Where the figures source looks, relative to the document. First
     -- one that exists wins; a string, absolute path, or function is fine.
     figure_folders      = opts.figure_folders or { "figures", "images" },
@@ -125,6 +128,10 @@ function M.setup(opts)
   -- `textobjects = false` clears a previous registration rather than merely
   -- skipping a new one.
   require("noethervim-tex.treesitter_textobjects").setup(M.config.textobjects)
+
+  -- Theorem-tag highlighting. Same contract: the module owns the on/off
+  -- decision so that switching it off also clears what it drew.
+  require("noethervim-tex.theorem_highlight").setup(M.config.theorem_highlight)
 
   -- Wire up the accent spell-check feature.  setup() patches defaults
   -- and applies any decoder_extras; autocmds and user commands are
