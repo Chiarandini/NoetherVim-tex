@@ -231,8 +231,8 @@ return
 		{trig = '[[', wordTrig = false, name='square brakets'},
 		{t('\\left['), d(1, get_visual_node), t('\\right]')},
 		{
-			condition = tex_utils.in_mathzone,
-			show_condition = tex_utils.in_mathzone,
+			condition = tex_utils.math_outside_spec,
+			show_condition = tex_utils.math_outside_spec,
 		}
 	),
 	-- round brakets
@@ -249,8 +249,8 @@ return
 		{trig = '||', wordTrig = false, name='Parenthesis'},
 		{t('\\left|'), d(1, get_visual_node), t('\\right|')},
 		{
-			condition = tex_utils.in_mathzone,
-			show_condition = tex_utils.in_mathzone,
+			condition = tex_utils.math_outside_spec,
+			show_condition = tex_utils.math_outside_spec,
 		}
 	),
 	-- angle brakets
@@ -262,8 +262,8 @@ return
 		{i(1)}
 		),
 		{
-			condition = tex_utils.in_mathzone,
-			show_condition = tex_utils.in_mathzone,
+			condition = tex_utils.math_outside_spec,
+			show_condition = tex_utils.math_outside_spec,
 		}
 	),
 
@@ -281,8 +281,8 @@ return
 		{ trig = 'cc', dscr = "subseteq" },
 		{t '\\subseteq'},
 		{
-			condition = tex_utils.in_mathzone,
-			show_condition = tex_utils.in_mathzone,
+			condition = tex_utils.math_outside_spec,
+			show_condition = tex_utils.math_outside_spec,
 		}
 	),
 	-- supbseteq
@@ -498,8 +498,8 @@ return
 		{}
 	),
 	{
-		condition = tex_utils.in_mathzone,
-		show_condition = tex_utils.in_mathzone,
+		condition = tex_utils.math_outside_spec,
+		show_condition = tex_utils.math_outside_spec,
 	}
 	),
 	-- ->

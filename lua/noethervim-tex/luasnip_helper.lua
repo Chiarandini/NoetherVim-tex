@@ -121,6 +121,56 @@ tex_utils.in_mathzone = function() -- math context detection
 	return ( vim.fn["vimtex#syntax#in_mathzone"]() == 1 )
 end
 
+--- True when the cursor sits inside an argument group that immediately
+--- follows a `\begin{...}` on this line: the column spec of
+--- `\begin{array}{c||c}` and its kin. Those groups are a specification, so a
+--- math snippet firing there corrupts the environment rather than helping;
+--- `\begin{array}{cc}` used to become `\begin{array}{\subseteq}`.
+---
+--- "Inside braces" is the wrong test, because `\frac{\left|a\right|}{...}`
+--- is braced and is ordinary content. The scan therefore starts after the
+--- environment name and stops the moment the argument groups close, so
+--- anything later on the line reads as content.
+---
+--- Line-local on purpose. Conditions run mid-typing, and `\begin{array}{cc`
+--- with no closing brace and no `\end` does not parse into a `begin` node,
+--- so treesitter would answer this wrongly exactly when it is asked.
+---@param line_to_cursor string?
+---@return boolean
+tex_utils.in_env_spec = function(line_to_cursor)
+	line_to_cursor = line_to_cursor or ""
+	local pos, init = nil, 1
+	while true do
+		local _, e = line_to_cursor:find("\\begin%s*{[^}]*}", init)
+		if not e then break end
+		pos, init = e + 1, e + 1
+	end
+	if not pos then return false end
+
+	local depth = 0
+	for idx = pos, #line_to_cursor do
+		local ch = line_to_cursor:sub(idx, idx)
+		if ch == "{" or ch == "[" then
+			depth = depth + 1
+		elseif ch == "}" or ch == "]" then
+			depth = depth - 1
+			if depth < 0 then return false end
+		elseif depth == 0 and not ch:match("%s") then
+			return false
+		end
+	end
+	return depth > 0
+end
+
+--- In a math zone, in content rather than an environment's argument list.
+--- What triggers whose text is also a legal column spec (`cc`, `||`, `<<`,
+--- `[[`, `pp`) should use in place of `in_mathzone`.
+---@param line_to_cursor string?
+---@return boolean
+tex_utils.math_outside_spec = function(line_to_cursor)
+	return tex_utils.in_mathzone() and not tex_utils.in_env_spec(line_to_cursor)
+end
+
 --- Check if in preamble
 ---@return boolean
 tex_utils.in_document = function()
