@@ -87,6 +87,9 @@ function M.setup(opts)
     -- Empty by default: turning "Cohomology" into "Cohom" is a writing style,
     -- not a fact about LaTeX, so the vocabulary belongs to whoever writes it.
     ref_tag             = opts.ref_tag or {},
+    -- `{ acronyms = { "DVR", ... } }`: words that title-casing would otherwise
+    -- render "Dvr". Empty by default, for the same reason as ref_tag.
+    titlecase           = opts.titlecase or {},
     -- Snippet sets beyond the ones that work in any LaTeX document.
     -- Both default off: a snippet that emits an environment the reader's
     -- preamble has never declared is worse than no snippet.

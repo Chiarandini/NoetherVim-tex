@@ -278,6 +278,24 @@ end
 -- │ Make a ref Tag │
 -- └────────────────┘
 
+--- Escape a string for use as a literal Lua pattern, and as a literal
+--- replacement. gsub has no plain mode, and an acronym is user-supplied.
+local function literal(s) return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%1")) end
+local function literal_replacement(s) return (s:gsub("%%", "%%%%")) end
+
+--- Acronyms that should survive title-casing, from
+--- `require("noethervim-tex").config.titlecase.acronyms`. Title case lowers
+--- everything after a word's first letter, so "DVR" comes back as "Dvr"; each
+--- entry here is restored as written.
+---
+--- A list of the acronyms themselves rather than pairs, since the form to look
+--- for is derived. Empty by default: which acronyms a writer uses is theirs.
+local function titlecase_acronyms()
+	local ok, ntex = pcall(require, "noethervim-tex")
+	local cfg = (ok and ntex.config and ntex.config.titlecase) or {}
+	return cfg.acronyms or {}
+end
+
 function M.titlecase(str)
 	local result = ""
 	for word in string.gmatch(str, "%S+") do
@@ -287,7 +305,10 @@ function M.titlecase(str)
 	result = result:gsub(" Iii", " III")
 	result = result:gsub(" Ii", " II")
 	result = result:gsub(" Iv", " IV")
-	result = result:gsub("Dvr", "DVR")
+	for _, acronym in ipairs(titlecase_acronyms()) do
+		local cased = acronym:sub(1, 1):upper() .. acronym:sub(2):lower()
+		result = result:gsub(literal(cased), literal_replacement(acronym))
+	end
 	result = result:gsub(" Of ", " of ")
 	result = result:gsub(" And ", " and ")
 	result = result:gsub(" Only ", " only ")

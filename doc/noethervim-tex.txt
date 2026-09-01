@@ -99,6 +99,12 @@ Options: ~
     `preamble_folder`     (string)
         Older spelling of a single library folder. Still accepted.
 
+    `titlecase`            (table, default: no acronyms)
+        `acronyms` lists words that should survive title-casing, which
+        lowers everything after a word's first letter and so renders
+        "DVR" as "Dvr". Listed as the acronyms themselves: >lua
+            titlecase = { acronyms = { "DVR", "PID", "UFD" } }
+<
     `ref_tag`              (table, default: both lists empty)
         Ordered substitutions that shorten the label built from a
         theorem's title. Keys:

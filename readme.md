@@ -86,6 +86,7 @@ Or via lazy.nvim `opts`:
 | `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `follow` | table \| `false` | enabled | PDF-follows-cursor; `{ event = "moved"\|"held", debounce = 150 }`, `false` skips it |
+| `titlecase.acronyms` | table | `{}` | Acronyms that survive title-casing, as `{ "DVR" }`; without them `DVR` renders `Dvr` |
 | `ref_tag.abbreviations` | table | `{}` | Ordered `{from, to}` pairs shortening an auto-generated label |
 | `ref_tag.acronyms` | table | `{}` | Same, applied after the first letter is lowercased |
 | `theorem_highlight` | boolean | `true` | Colors the label argument of `\begin{thm}{Name}{label}` |
