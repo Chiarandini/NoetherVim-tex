@@ -99,6 +99,23 @@ Options: ~
     `preamble_folder`     (string)
         Older spelling of a single library folder. Still accepted.
 
+    `ref_tag`              (table, default: both lists empty)
+        Ordered substitutions that shorten the label built from a
+        theorem's title. Keys:
+            `abbreviations`  ({from, to} pairs) applied to the
+                             title-cased text
+            `acronyms`       ({from, to} pairs) applied after the first
+                             letter is lowercased, for acronyms that
+                             camelCasing would mangle
+        Empty by default, so `:defn group action` labels the
+        definition `groupAction`. Shortening "Cohomology" to "Cohom"
+        is a writing style rather than anything LaTeX requires, so
+        the vocabulary belongs in your own config: >lua
+            ref_tag = {
+              abbreviations = { { "Cohomology", "Cohom" } },
+              acronyms      = { { "pID", "PID" } },
+            }
+<
     `figure_folders`      (table|string|function, default: {"figures", "images"})
         Folders searched by the figure completion source, in order,
         resolved against the current document.

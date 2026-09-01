@@ -86,6 +86,8 @@ Or via lazy.nvim `opts`:
 | `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `follow` | table \| `false` | enabled | PDF-follows-cursor; `{ event = "moved"\|"held", debounce = 150 }`, `false` skips it |
+| `ref_tag.abbreviations` | table | `{}` | Ordered `{from, to}` pairs shortening an auto-generated label |
+| `ref_tag.acronyms` | table | `{}` | Same, applied after the first letter is lowercased |
 | `theorem_highlight` | boolean | `true` | Colors the label argument of `\begin{thm}{Name}{label}` |
 | `textobjects` | table \| boolean | enabled | Treesitter navigation motions; `false` disables them, a table configures names and keys |
 | `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
@@ -541,7 +543,7 @@ local get_visual = helper.get_visual_node
 | `mat(args, snip)` | Generate M-by-N matrix nodes |
 | `square_mat(args, snip)` | Generate N-by-N matrix nodes |
 | `titlecase(str)` | Convert string to title case |
-| `makeRefTag(str)` | Generate abbreviated reference labels |
+| `makeRefTag(str)` | Build a label from a title: `"group action"` → `"groupAction"`, plus any configured abbreviations |
 | `subfigures(args, snip)` | Generate N subfigure nodes |
 | `in_latex()` | Detect LaTeX math in non-LaTeX files (treesitter) |
 | `at_line_start()` | Nothing but indentation before the cursor, inside the document |

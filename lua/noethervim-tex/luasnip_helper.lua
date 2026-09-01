@@ -298,96 +298,54 @@ function M.titlecase(str)
 	return result
 end
 
-function M.makeRefTag(envTitle)
-	-- This method definitely has flaws, namely there are overlaps that could happen when certain combinations occur, but it works 98% of the time and that is good enough for my purposes
-	local indexName = M.titlecase(envTitle)
-	indexName = indexName:gsub("'S", "'s")
-	indexName = indexName:gsub(",", "")
-	indexName = indexName:gsub("Transformation", "Trans")
-	indexName = indexName:gsub("Totally", "Tot")
-	indexName = indexName:gsub("Cohomology", "Cohom")
-	indexName = indexName:gsub("Homology", "Homol")
-	indexName = indexName:gsub("Total", "Tot")
-	indexName = indexName:gsub("Absolutely", "Abs")
-	indexName = indexName:gsub("Absolute", "Abs")
-	indexName = indexName:gsub("Continuous", "Cont")
-	indexName = indexName:gsub("Distribution", "Distrib")
-	indexName = indexName:gsub("Continuity", "Cont")
-	indexName = indexName:gsub("Differentiable", "Diffble")
-	indexName = indexName:gsub("Linear", "Lin")
-	indexName = indexName:gsub("Decomposition", "Decomp")
-	indexName = indexName:gsub("Singular", "Sing")
-	indexName = indexName:gsub("Measureable", "Measble")
-	indexName = indexName:gsub("Measurable", "Measble")
-	indexName = indexName:gsub("Measure", "Meas")
-	indexName = indexName:gsub("Integrable", "Intble")
-	indexName = indexName:gsub("Integral", "Int")
-	indexName = indexName:gsub("Diffeomorphism", "Diffeo")
-	indexName = indexName:gsub("Equivalent", "Equiv")
-	indexName = indexName:gsub("Condition", "Cond")
-	indexName = indexName:gsub("Category", "Cat")
-	indexName = indexName:gsub("Categories", "Cat")
-	indexName = indexName:gsub("Categories", "Cat")
-	indexName = indexName:gsub("Functions", "Func")
-	indexName = indexName:gsub("Function", "Func")
-	indexName = indexName:gsub("Functors", "Funct")
-	indexName = indexName:gsub("Functor", "Funct")
-	indexName = indexName:gsub("Degree", "Deg")
-	indexName = indexName:gsub("Extension", "Ext")
-	indexName = indexName:gsub("Equivalence", "Equiv")
-	indexName = indexName:gsub("Separable", "Sep")
-	indexName = indexName:gsub("Connected", "Conn")
-	indexName = indexName:gsub("Polynomial", "Poly")
-	indexName = indexName:gsub("Characteristic", "Char")
-	indexName = indexName:gsub("isomorphism", "Iso")
-	indexName = indexName:gsub("Isomorphism", "Iso")
-	indexName = indexName:gsub("Homomorphism", "Homo")
-	indexName = indexName:gsub("Compact", "Comp")
-	indexName = indexName:gsub("Universal Property", "UniProp")
-	indexName = indexName:gsub("'S", "")
-	indexName = indexName:gsub("'s", "")
-	indexName = indexName:gsub("If And Only IF", "Iff")
-	indexName = indexName:gsub("Projective", "Proj")
-	indexName = indexName:gsub("Spectrum", "Spec")
-	indexName = indexName:gsub("Spectra", "Spec")
-	indexName = indexName:gsub("Spaces", "Sp")
-	indexName = indexName:gsub("Space", "Sp")
-	indexName = indexName:gsub("Group", "Grp")
-	indexName = indexName:gsub("Module", "Mod")
-	indexName = indexName:gsub("Vector", "Vec")
-	indexName = indexName:gsub("Noetherian", "Noeth")
-	indexName = indexName:gsub("Correspondence", "Corresp")
-	indexName = indexName:gsub("Corresponding", "Corresp")
-	indexName = indexName:gsub("Galois", "Gal")
-	indexName = indexName:gsub("Maximal", "Max")
-	indexName = indexName:gsub("Maximally", "Maxly")
-	indexName = indexName:gsub("Theorem", "Thm")
-	indexName = indexName:gsub("Fundamental", "Fund")
-	indexName = indexName:gsub("Of", "")
-	indexName = indexName:gsub("Properties", "Prop")
-	indexName = indexName:gsub("Product", "Prod")
-	indexName = indexName:gsub("Product", "Prod")
-	indexName = indexName:gsub("Image", "Im")
-	indexName = indexName:gsub("Representation", "Rep")
-	indexName = indexName:gsub("$Rw$", "Then")
-	indexName = indexName:gsub("W.R.T.", "")
-	indexName = indexName:gsub("When", "")
-	indexName = indexName:gsub(" A ", " ")
-	indexName = indexName:gsub("The", "")
-	indexName = indexName:gsub("$", "")
-	indexName = indexName:gsub("\\", "")
-	indexName = indexName:gsub("Ii", "II")
-	indexName = indexName:gsub("Iii", "III")
-	indexName = indexName:gsub("dVR", "DVR")
+--- Substitutions that shape a reference tag, read from
+--- `require("noethervim-tex").config.ref_tag`. Both lists default empty:
+--- shortening "Cohomology" to "Cohom" is a writing style rather than a fact
+--- about LaTeX, so the plugin ships none and a reader who writes that way
+--- supplies their own.
+---@return table abbreviations, table acronyms
+local function ref_tag_rules()
+	local ok, ntex = pcall(require, "noethervim-tex")
+	local cfg = (ok and ntex.config and ntex.config.ref_tag) or {}
+	return cfg.abbreviations or {}, cfg.acronyms or {}
+end
 
-	if #indexName > 1 then
-		indexName = indexName:gsub("^%u", string.lower)
-	-- all reference tags start with lowerase, with these exceptions
-	indexName = indexName:gsub("dVR", "DVR")
-	indexName = indexName:gsub("pID", "PID")
-	indexName = indexName:gsub("uFD", "UFD")
+---Build a compact label from an environment title.
+---
+---Title-cases it, applies the configured abbreviations, drops the LaTeX
+---punctuation that survives, and lowercases the first letter, so "group
+---action" becomes "groupAction". With nothing configured that camelCase is
+---the whole of it; the abbreviations are what turn "Universal Property of
+---Quotient Groups" into something short enough to type in a `\\cref`.
+---
+---Both lists are ordered, because the rules overlap: a later one can match
+---what an earlier one produced.
+---@param envTitle string
+---@return string
+function M.makeRefTag(envTitle)
+	local abbreviations, acronyms = ref_tag_rules()
+
+	local tag = M.titlecase(envTitle)
+	tag = tag:gsub("'S", "'s")
+	tag = tag:gsub(",", "")
+
+	for _, rule in ipairs(abbreviations) do
+		tag = tag:gsub(rule[1], rule[2])
 	end
-	return indexName:gsub(" ", "")
+
+	tag = tag:gsub("$", "")
+	tag = tag:gsub("\\", "")
+	tag = tag:gsub("Ii", "II")
+	tag = tag:gsub("Iii", "III")
+
+	if #tag > 1 then
+		tag = tag:gsub("^%u", string.lower)
+		for _, rule in ipairs(acronyms) do
+			tag = tag:gsub(rule[1], rule[2])
+		end
+	end
+
+	return (tag:gsub(" ", ""))
 end
 
 --  ╔══════════════════════════════════════════════════════════╗

@@ -82,6 +82,11 @@ function M.setup(opts)
     -- Where the figures source looks, relative to the document. First
     -- one that exists wins; a string, absolute path, or function is fine.
     figure_folders      = opts.figure_folders or { "figures", "images" },
+    -- Ordered substitutions that shorten the label `makeRefTag` builds from
+    -- a title, as `{ abbreviations = {{from, to}, ...}, acronyms = {...} }`.
+    -- Empty by default: turning "Cohomology" into "Cohom" is a writing style,
+    -- not a fact about LaTeX, so the vocabulary belongs to whoever writes it.
+    ref_tag             = opts.ref_tag or {},
     -- Snippet sets beyond the ones that work in any LaTeX document.
     -- Both default off: a snippet that emits an environment the reader's
     -- preamble has never declared is worse than no snippet.
