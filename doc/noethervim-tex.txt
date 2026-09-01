@@ -96,8 +96,10 @@ Options: ~
     `extra_snippet_paths`  (table, default: {})
         Additional directories for LuaSnip to lazy-load snippets from.
 
-    `textobjects`          (boolean, default: true)
-        Enable treesitter textobject navigation keymaps.
+    `textobjects`          (table|boolean, default: enabled)
+        Treesitter navigation motions. `false` disables them; a table
+        configures which environments each motion matches and which keys
+        it binds. See |noethervim-tex-textobjects|.
 
     `paragraph`            (table|false, default: enabled)
         Writing-paragraph text object; see |noethervim-tex-paragraph|.
@@ -123,24 +125,48 @@ Jump between LaTeX structures. All mappings are buffer-local to
 returns to previous position).
 
     `]g` / `[g`     Next / prev theorem environment
-                   (defn, thm, prop, lem, cor)
-    `]p` / `[p`     Next / prev \begin{Proof}
-    `]P` / `[P`     Next / prev \end{Proof}
+    `]p` / `[p`     Next / prev \begin{proof}
+    `]P` / `[P`     Next / prev \end{proof}
     `]x` / `[x`     Next / prev \begin{example}
     `]X` / `[X`     Next / prev \end{example}
-    `]c` / `[c`     Next / prev chapter
 
 They are motions, not textobjects, and work in normal, visual and
 operator-pending mode. `d]g` deletes from the cursor to the start of the
 next theorem, `v]g` extends a selection there. The motion is exclusive
-and charwise.
+and charwise, and the cursor lands on the `\begin` (or `\end`) itself, so
+an operator takes the whole command.
 
 To operate on a whole environment rather than a span between two, use
 VimTeX's textobjects: `ie` / `ae` for environments, `i$` / `a$` for
 inline math.
 
-Uses native `vim.treesitter` — no nvim-treesitter-textobjects plugin
-required. Disable with `textobjects = false` in setup.
+Which environments count is configuration, not a fixed list, because the
+names in a document are yours. Out of the box `]g` matches theorem, thm,
+definition, defn, lemma, lem, proposition, prop, corollary, cor, remark
+and titledBox; `]p` matches proof and Proof; `]x` matches example. Those
+are every environment this plugin's own snippets declare or emit, in both
+spellings, so `amsart` and `thmset` produce a document its own motions can
+navigate.
+
+Narrow a list, add a motion of your own, or drop one: >lua
+    textobjects = {
+      theorem  = { envs = { "thm", "defn" } },   -- replaces the list
+      exercise = { envs = { "Exercise" }, next = "]e", prev = "[e",
+                   desc = "exercise" },
+      example  = false,                          -- drop this one
+    }
+<
+Chapter navigation ships unbound. `]c` and `[c` are Vim's diff-mode change
+motions and gitsigns' hunk motions, which a tex buffer wants as much as any
+other file does. Bind it if you would rather have chapters: >lua
+    textobjects = {
+      chapter = { node = "chapter", next = "]c", prev = "[c",
+                  desc = "chapter" },
+    }
+<
+
+Uses native `vim.treesitter`; no nvim-treesitter-textobjects plugin is
+required. Disable the motions entirely with `textobjects = false`.
 
                                                *noethervim-tex-paragraph*
 Writing paragraph (`ig` / `ag`) ~
@@ -653,8 +679,9 @@ Other helpers: ~
     |   |-- preamble.lua                preamble templates
     |   `-- text-Acronym.lua            text abbreviations
     |-- queries/latex/
-    |   |-- textobjects.scm             treesitter queries for navigation
-    |   `-- highlights.scm              custom syntax highlights
+    |   |-- textobjects.scm             one list-item capture, for
+    |   |                               nvim-treesitter-textobjects users
+    |   `-- highlights.scm              \frac mismatched-brace highlight
     |-- spell/
     |   |-- en.utf-8.add                mathematical spell dictionary
     |   |-- en.utf-8.add.spl            compiled dictionary

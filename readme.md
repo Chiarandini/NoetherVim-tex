@@ -81,7 +81,7 @@ Or via lazy.nvim `opts`:
 |---|---|---|---|
 | `preamble_folder` | string | `stdpath("config")/preamble/` | Directory containing `.tex` preamble files |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
-| `textobjects` | boolean | `true` | Enable treesitter textobject keymaps |
+| `textobjects` | table \| boolean | enabled | Treesitter navigation motions; `false` disables them, a table configures names and keys |
 | `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
 | `paragraph.key` | string | `"g"` | Letter it binds under, as `i<key>` / `a<key>` |
 | `paragraph.override_paragraph` | boolean | `false` | Move the writing paragraph to `ip`/`ap`, and the blank-line one to `i<key>`/`a<key>` |
@@ -104,14 +104,28 @@ Jump between LaTeX structures. All mappings are buffer-local to `tex`/`latex` fi
 
 | Keymap | Description |
 |---|---|
-| `]g` / `[g` | Next / prev theorem environment (defn, thm, prop, lem, cor) |
-| `]p` / `[p` | Next / prev `\begin{Proof}` |
-| `]P` / `[P` | Next / prev `\end{Proof}` |
+| `]g` / `[g` | Next / prev theorem environment |
+| `]p` / `[p` | Next / prev `\begin{proof}` |
+| `]P` / `[P` | Next / prev `\end{proof}` |
 | `]x` / `[x` | Next / prev `\begin{example}` |
 | `]X` / `[X` | Next / prev `\end{example}` |
-| `]c` / `[c` | Next / prev chapter |
 
-Jumps are added to the jumplist, so `<C-o>` returns to the previous position.
+Jumps are added to the jumplist, so `<C-o>` returns to the previous position. The cursor lands on the `\begin` (or `\end`) itself, so an operator takes the whole command.
+
+Which environments count is configuration rather than a fixed list, because the names in a document are yours. `]g` matches theorem, thm, definition, defn, lemma, lem, proposition, prop, corollary, cor, remark and titledBox; `]p` matches proof and Proof; `]x` matches example. Those are every environment this plugin's own snippets declare or emit, in both spellings, so `amsart` and `thmset` produce a document its own motions can navigate.
+
+```lua
+textobjects = {
+  theorem  = { envs = { "thm", "defn" } },   -- replaces the list
+  exercise = { envs = { "Exercise" }, next = "]e", prev = "[e",
+               desc = "exercise" },          -- a motion of your own
+  example  = false,                          -- drop one
+  chapter  = { node = "chapter", next = "]c", prev = "[c",
+               desc = "chapter" },           -- see below
+}
+```
+
+Chapter navigation ships unbound. `]c` and `[c` are Vim's diff-mode change motions and gitsigns' hunk motions, which a tex buffer wants as much as any other file does.
 
 ### Writing-paragraph text object
 
@@ -505,8 +519,9 @@ noethervim-tex/
 │   ├── commands.lua              <- document structure snippets
 │   └── text-Acronym.lua          <- text abbreviations
 ├── queries/latex/
-│   ├── textobjects.scm           <- treesitter queries for navigation
-│   └── highlights.scm            <- custom syntax highlights
+│   ├── textobjects.scm           <- one list-item capture, for readers who
+│   │                                run nvim-treesitter-textobjects
+│   └── highlights.scm            <- \frac mismatched-brace highlight
 ├── spell/
 │   ├── en.utf-8.add              <- mathematical spell dictionary
 │   └── accents.utf-8.add    <- Unicode forms of accented proper nouns

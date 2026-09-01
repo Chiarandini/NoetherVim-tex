@@ -4,7 +4,7 @@
 ---   • LuaSnip snippet collection   (LuaSnip/tex/)
 ---   • Treesitter queries            (queries/latex/)
 ---   • blink.cmp preamble source     (sources/preambles.lua)
----   • Treesitter textobject keymaps (]g [g ]p [p ]x [x ]c [c)
+---   • Treesitter navigation motions (]g [g ]p [p ]P [P ]x [x ]X [X)
 ---   • Writing-paragraph text object (ig/ag — a paragraph that stops at
 ---     display math, environments, \item and sectioning)
 ---
@@ -54,7 +54,10 @@ function M.setup(opts)
   M.config = {
     preamble_folder     = vim.fn.expand(opts.preamble_folder or (vim.fn.stdpath("config") .. "/preamble/")),
     extra_snippet_paths = opts.extra_snippet_paths or {},
-    textobjects         = opts.textobjects ~= false,  -- default true
+    -- `false` disables the motions entirely; a table configures them (which
+    -- environment names each one matches, and which keys it binds). See
+    -- noethervim-tex.treesitter_textobjects.
+    textobjects         = opts.textobjects,
     -- Where the figures source looks, relative to the document. First
     -- one that exists wins; a string, absolute path, or function is fine.
     figure_folders      = opts.figure_folders or { "figures", "images" },
@@ -99,10 +102,11 @@ function M.setup(opts)
     end
   end
 
-  -- Register LaTeX-specific treesitter-textobjects move keybindings.
-  if M.config.textobjects then
-    require("noethervim-tex.treesitter_textobjects").setup()
-  end
+  -- Register LaTeX-specific treesitter navigation keybindings. The option is
+  -- passed through untouched: the module owns the on/off decision, so that
+  -- `textobjects = false` clears a previous registration rather than merely
+  -- skipping a new one.
+  require("noethervim-tex.treesitter_textobjects").setup(M.config.textobjects)
 
   -- Wire up the accent spell-check feature.  setup() patches defaults
   -- and applies any decoder_extras; autocmds and user commands are
