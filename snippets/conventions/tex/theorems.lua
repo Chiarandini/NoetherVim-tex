@@ -2,7 +2,7 @@
 ---
 --- Split out of environments.lua because these are the ones that do not
 --- work in a document whose preamble you have never seen. They emit
---- `\\begin{defn}{label}{Name}` plus an `\\index{}` entry, which needs the
+--- `\\begin{defn}{Name}{label}` plus an `\\index{}` entry, which needs the
 --- amsthm declarations `:thmset` writes -- `defn` is not a LaTeX
 --- environment and the two-argument signature is a local convention.
 ---

@@ -1,14 +1,15 @@
---- Colour the human-readable tag of a two-argument theorem environment.
+--- Colour the label of a two-argument theorem environment.
 ---
 --- Environments written in the form
 ---
----     \begin{theorem}{label}{Human Tag}
+---     \begin{theorem}{Human Name}{label}
 ---
---- carry two curly arguments: a label and a name. The label is machinery and
---- the name is prose, so leaving them the same colour makes the line read as
+--- carry two curly arguments: a name and a label. The name is prose and the
+--- label is machinery, so leaving them the same colour makes the line read as
 --- one undifferentiated blob. The second argument is painted with
---- `texRefArg`, which is VimTeX's group for the argument of a reference, and
---- which is therefore already themed by whatever colourscheme is loaded.
+--- `texRefArg`, VimTeX's group for the argument of a reference, which is apt
+--- because a label is precisely what a reference points at, and which is
+--- therefore already themed by whatever colourscheme is loaded.
 ---
 --- The query is predicate-free and deliberately says nothing about which
 --- environment names qualify, so it works whatever the reader calls their

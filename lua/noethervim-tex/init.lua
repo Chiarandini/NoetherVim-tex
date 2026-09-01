@@ -76,7 +76,7 @@ function M.setup(opts)
     -- environment names each one matches, and which keys it binds). See
     -- noethervim-tex.treesitter_textobjects.
     textobjects         = opts.textobjects,
-    -- Colours the second argument of `\begin{thm}{label}{Name}`; `false`
+    -- Colours the label in `\begin{thm}{Name}{label}`; `false`
     -- switches it off. See noethervim-tex.theorem_highlight.
     theorem_highlight   = opts.theorem_highlight,
     -- Where the figures source looks, relative to the document. First
@@ -86,7 +86,7 @@ function M.setup(opts)
     -- Both default off: a snippet that emits an environment the reader's
     -- preamble has never declared is worse than no snippet.
     --   conventions  theorem family in the two-argument
-    --                `\begin{defn}{label}{Name}` form, with an \index entry.
+    --                `\begin{defn}{Name}{label}` form, with an \index entry.
     --                Needs the declarations `:thmset` writes.
     --   acronyms     prose shorthand (wlog, tfae, iff, ...). No dependency;
     --                off because it is one writer's voice, not a default.

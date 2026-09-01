@@ -125,7 +125,7 @@ Options: ~
         See |noethervim-tex-snippets|.
 
     `theorem_highlight`    (boolean, default: true)
-        Colors the name argument of `\begin{thm}{label}{Name}`; see
+        Colors the label argument of `\begin{thm}{Name}{label}`; see
         |noethervim-tex-highlights|.
 
     `textobjects`          (table|boolean, default: enabled)
@@ -343,15 +343,16 @@ A string, an absolute path, or a function returning either also works.
 ==============================================================================
 7. TREESITTER HIGHLIGHTS                       *noethervim-tex-highlights*
 
-Theorem tags: ~
+Theorem labels: ~
 
-An environment written in the two-argument form carries a label and a
-name: >tex
-    \begin{thm}{pythagoras}{Pythagorean Theorem}
+An environment written in the two-argument form carries a name and a
+label: >tex
+    \begin{thm}{Pythagorean Theorem}{pythagoras}
 <
-The first is machinery and the second is prose, so the second is painted
-with `texRefArg`, VimTeX's group for a reference argument, which every
-colorscheme already themes. Nothing is said about which environment names
+The first is prose and the second is machinery, so the second is painted
+with `texRefArg`, VimTeX's group for a reference argument. Apt, since a
+label is precisely what a reference points at, and every colorscheme
+already themes it. Nothing is said about which environment names
 qualify, so it works whatever you call your theorems.
 
 Set `theorem_highlight = false` to turn it off.
@@ -504,7 +505,7 @@ tags. Titles are automatically converted to title case and abbreviated
 reference labels.
 
 The `:` triggers below are the `conventions` set and are OFF by default.
-They emit `\begin{defn}{label}{Name}`, a two-argument form that needs
+They emit `\begin{defn}{Name}{label}`, a two-argument form that needs
 declarations your preamble may not have. The LaTeX setup guide at
 https://nathanaelsrawley.com/noethervim/guides/latex-setup/ writes them
 out.

@@ -86,7 +86,7 @@ Or via lazy.nvim `opts`:
 | `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `follow` | table \| `false` | enabled | PDF-follows-cursor; `{ event = "moved"\|"held", debounce = 150 }`, `false` skips it |
-| `theorem_highlight` | boolean | `true` | Colors the name argument of `\begin{thm}{label}{Name}` |
+| `theorem_highlight` | boolean | `true` | Colors the label argument of `\begin{thm}{Name}{label}` |
 | `textobjects` | table \| boolean | enabled | Treesitter navigation motions; `false` disables them, a table configures names and keys |
 | `paragraph` | table \| `false` | enabled | Writing-paragraph text object; `false` disables it |
 | `paragraph.key` | string | `"g"` | Letter it binds under, as `i<key>` / `a<key>` |
@@ -219,13 +219,13 @@ preamble = {
 
 ### Treesitter highlights
 
-**Theorem tags.** An environment written in the two-argument form carries a label and a name:
+**Theorem labels.** An environment written in the two-argument form carries a name and a label:
 
 ```tex
-\begin{thm}{pythagoras}{Pythagorean Theorem}
+\begin{thm}{Pythagorean Theorem}{pythagoras}
 ```
 
-The first is machinery and the second is prose, so the second is painted with `texRefArg`, VimTeX's group for a reference argument, which every colorscheme already themes. Nothing is said about which environment names qualify, so it works whatever you call your theorems. Set `theorem_highlight = false` to turn it off.
+The first is prose and the second is machinery, so the second is painted with `texRefArg`, VimTeX's group for a reference argument. Apt, since a label is precisely what a reference points at, and every colorscheme already themes it. Nothing is said about which environment names qualify, so it works whatever you call your theorems. Set `theorem_highlight = false` to turn it off.
 
 **Frac mismatch.** The closing `}` of a `\frac{...}` argument is highlighted as an error when the argument still has an unclosed `(`, which is the usual way a fraction ends up malformed.
 
@@ -300,7 +300,7 @@ Snippets are either **manual** (expand with the LuaSnip expand key) or **auto** 
 snippets = { conventions = true, acronyms = true }   -- both default false
 ```
 
-- **`conventions`**: the theorem family as `:thm`, `:defn`, `:prop`, `:lem`, `:cor`, `:example`, `:exercise` and `:box`, in the two-argument `\begin{defn}{label}{Name}` form with an `\index` entry. Off because that form needs declarations a reader's preamble may not have; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes them out.
+- **`conventions`**: the theorem family as `:thm`, `:defn`, `:prop`, `:lem`, `:cor`, `:example`, `:exercise` and `:box`, in the two-argument `\begin{defn}{Name}{label}` form with an `\index` entry. Off because that form needs declarations a reader's preamble may not have; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes them out.
 - **`acronyms`**: prose shorthand, where `tfae` becomes "the following are equivalent" and `wlog`, `wrt`, `ftsoc`, `SES` and `iff` do the same. Off for a different reason: it needs no preamble at all, it is simply one writer's vocabulary, and `fg` and `st` shadow real words.
 
 Everything outside these two works in any LaTeX document, emitting only base LaTeX plus what `mathpkgs` installs.
@@ -324,7 +324,7 @@ line (see [Preamble completion](#preamble-completion-blinkcmp)).
 
 Structured LaTeX environments with auto-generated labels and reference tags.
 
-> The `:` triggers below are the `conventions` set and are **off by default**. They emit `\begin{defn}{label}{Name}`, a two-argument form that needs declarations your preamble may not have. Turn them on with `snippets = { conventions = true }`; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes out the declarations.
+> The `:` triggers below are the `conventions` set and are **off by default**. They emit `\begin{defn}{Name}{label}`, a two-argument form that needs declarations your preamble may not have. Turn them on with `snippets = { conventions = true }`; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes out the declarations.
 
 **Manual triggers** (`:` prefix):
 
