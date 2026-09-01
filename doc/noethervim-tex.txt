@@ -433,7 +433,6 @@ Auto triggers: ~
     `nn`        equation environment
     `EAS`       align* environment
     `EEN`       enumerate environment
-    `EEE`       equivEnumerate environment
     `EIT`       itemize environment
     `FIG`       figure with \includegraphics
     `<N>SFIG`   N subfigures inside a figure (e.g. 3SFIG)
@@ -450,8 +449,8 @@ Fractions and operators: ~
     `//`        \frac{}{}
     `pf`        \frac{\partial}{\partial}
     `pp`        \partial
-    `DF`        \diff
-    `dV`        \dv{}
+    `DF`        \mathrm{d}                  (upright differential)
+    `dV`        \frac{\mathrm{d}}{\mathrm{d} }
     `der`       derivative evaluated at point
     `ee`        e^{}                        (requires non-alpha prefix)
     `exp`       exp()                       (requires non-alpha prefix)
@@ -461,7 +460,7 @@ Delimiters: ~
 
     `((`        \left( ... \right)
     `[[`        \left[ ... \right]
-    `{{`        \left\{ ... \right\} or \set{}{} (choice)
+    `{{`        \left\{ ... \right\}, or \left\{ ... \mid ... \right\}
     `||`        \left| ... \right|
     `<<`        \langle ... \rangle
 
@@ -506,7 +505,7 @@ Other: ~
     `kk`        \[ ... \]                   (display math)
     `mm`        $ ... $                     (inline math, in text)
     `qtq`       \qquad \text{} \qquad
-    `QLQ`       \qquad\LRw\qquad
+    `QLQ`       \qquad\Longleftrightarrow\qquad
 
 Matrices (regex triggers): ~
 
@@ -547,7 +546,6 @@ node to cycle between no label and \label{prefix:...}.
 Manual: ~
 
     `href`      \href{url}{display}
-    `ph`        \placeholder
 
 ------------------------------------------------------------------------------
 9.5 TEXT ABBREVIATIONS                       *noethervim-tex-abbreviations*

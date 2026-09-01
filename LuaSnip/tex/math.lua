@@ -202,7 +202,7 @@ return
 		{c(1,
 		{
 			sn(nil, { t('\\left\\{'), r(1, ''), t('\\right\\}') }),
-			sn(nil, {t('\\set{'),r(1, ''), t('}{'), i(2), t('}')})
+			sn(nil, { t('\\left\\{ '), r(1, ''), t(' \\mid '), i(2), t(' \\right\\}') })
 		})
 		},
 		{
@@ -331,7 +331,7 @@ return
 	),
 	s(
 		{ trig = 'QLQ', dscr = "space iff space" },
-		{t('\\qquad\\LRw\\qquad ')},
+		{t('\\qquad\\Longleftrightarrow\\qquad ')},
 		{
 			condition = tex_utils.in_mathzone,
 			show_condition = tex_utils.in_mathzone,
@@ -394,13 +394,13 @@ return
 		}
 	),
 	-- diff
-	s({ trig = "DF" , name='diff'}, { t("\\diff ") }, { condition = tex_utils.in_mathzone, show_condition = tex_utils.in_mathzone }),
+	s({ trig = "DF" , name='differential d'}, { t("\\mathrm{d}") }, { condition = tex_utils.in_mathzone, show_condition = tex_utils.in_mathzone }),
 	-- wedge
 	s({ trig = "WW" , name='wedge'}, { t("\\wedge ") }, { condition = tex_utils.in_mathzone, show_condition = tex_utils.in_mathzone }),
 	-- bullet
 	s({ trig = "BL" , name='bullet'}, { t("\\bullet") }, { condition = tex_utils.in_mathzone, show_condition = tex_utils.in_mathzone }),
 	-- {d}{d<>}
-	s({ trig = "dV", name='d/d<>' }, fmta([[\dv{<>}]], { d(1, get_visual_node) }), { condition = tex_utils.in_mathzone, show_condition = tex_utils.in_mathzone }),
+	s({ trig = "dV", name='d/d<>' }, fmta([[\frac{\mathrm{d}}{\mathrm{d} <>}]], { d(1, get_visual_node) }), { condition = tex_utils.in_mathzone, show_condition = tex_utils.in_mathzone }),
 	-- underscore upright
 	-- s(
 	-- 	{ trig = "sd", wordTrig = false, name='underscore upright' },

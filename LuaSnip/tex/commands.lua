@@ -53,16 +53,6 @@ return
 			i(2, "display name"),
 		})
 	),
-		-- Auto-brace command: captures \cmd and expands to \cmd{<cursor>}
-	-- place holder
-	s(
-		{trig = 'ph', wordTrig = true, name = 'place holder'},
-		t('\\placeholder'),
-		{
-			show_condition = helper.at_line_start
-		}
-	),
-
 },
 --  ┌                                                          ┐
 --  │                                                          │

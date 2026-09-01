@@ -25,43 +25,10 @@ local get_visual = helper.get_visual_node
 local get_visual_insert = helper.get_visual_insert_node
 local tex_utils = helper.tex_utils
 
--- NOTE: For Debugging Purposes
----@diagnostic disable-next-line: unused-function
-local function serialize(tabl)
-  local serializedValues = {}
-  local value, serializedValue
-  for entry=1,#tabl do
-    value = tabl[entry]
-    serializedValue = type(value)=='table' and serialize(value) or value
-    table.insert(serializedValues, serializedValue)
-  end
-  return string.format("{ %s }", table.concat(serializedValues, ', ') )
-end
-
-
 -- ┌───────────────────────────────┐
 -- │ For Further Inspiration, see: │
 -- └───────────────────────────────┘
 -- https://castel.dev/post/lecture-notes-1/
-
--- capitalize title and remove white space
-local function makeTitle(args, parent)
-	return sn(nil,{ i(1,helper.titlecase(parent.snippet.captures[1]):match('^%s*(.*%S)') or 'Environment Title')})
-end
-
-
--- make first word capitalized except the first, delete white space, preserve Roman
--- numbers capitalization
-local function makeTitleRef(args, parent)
-	local label_text =  helper.makeRefTag(parent.snippet.captures[1])
-	-- if label_text == '' or l then
-	-- 	return 'label'
-	-- end
-	return sn(nil, {i(1, label_text)})
-end
-
--- to not repeat between many environments
-local regTrigger = '([:%w-\'%$%(%)%[%]%s,]*)'
 
 return
 --  ┌                                                          ┐
@@ -178,22 +145,6 @@ return
 			\begin{enumerate}
 				\item <>
 			\end{enumerate}
-			]],
-				{
-					-- to insure no extra tabs where selected
-					-- d(1, helper.get_visual_space_insert_node),
-					d(1, helper.get_visual_insert_node),
-				}
-			)
-		),
-	-- enumerate
-	s(
-		{ trig = "EEE", name='enumerate' },
-		fmta(
-			[[
-			\begin{equivEnumerate}
-				\item[($\Rw$)] <>
-			\end{equivEnumerate}
 			]],
 				{
 					-- to insure no extra tabs where selected

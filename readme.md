@@ -291,7 +291,6 @@ Structured LaTeX environments with auto-generated labels and reference tags.
 | `nn` | equation environment |
 | `EAS` | align* environment |
 | `EEN` | enumerate environment |
-| `EEE` | equivEnumerate environment |
 | `EIT` | itemize environment |
 | `FIG` | figure with `\includegraphics` |
 | `<N>SFIG` | N subfigures inside a figure (e.g. `3SFIG`) |
@@ -309,8 +308,8 @@ Active only in math zones. All auto triggers unless noted.
 | `//` | `\frac{}{}` | auto |
 | `pf` | `\frac{\partial}{\partial}` | partial fraction |
 | `pp` | `\partial` | |
-| `DF` | `\diff` | |
-| `dV` | `\dv{}` | |
+| `DF` | `\mathrm{d}` | upright differential |
+| `dV` | `\frac{\mathrm{d}}{\mathrm{d} }` | |
 | `der` | derivative evaluated at point | |
 | `ee` | `e^{}` | requires non-alpha prefix |
 | `exp` | `exp()` | requires non-alpha prefix |
@@ -322,7 +321,7 @@ Active only in math zones. All auto triggers unless noted.
 |---|---|
 | `((` | `\left( ... \right)` |
 | `[[` | `\left[ ... \right]` |
-| `{{` | `\left\{ ... \right\}` or `\set{}{}` (choice) |
+| `{{` | `\left\{ ... \right\}` or `\left\{ ... \mid ... \right\}` (choice) |
 | `\|\|` | `\left\| ... \right\|` |
 | `<<` | `\langle ... \rangle` |
 
@@ -377,7 +376,7 @@ Active only in math zones. All auto triggers unless noted.
 | `kk` | `\[ ... \]` display math |
 | `mm` | `$ ... $` inline math (in text) |
 | `qtq` | `\qquad \text{} \qquad` |
-| `QLQ` | `\qquad\LRw\qquad` |
+| `QLQ` | `\qquad\Longleftrightarrow\qquad` |
 
 **Matrices** (regex triggers):
 
@@ -416,7 +415,6 @@ Auto triggers for sectioning commands with optional labels (cycle with choice no
 | `RED` | `\textcolor{red}{}` |
 | `GREEN` | `\textcolor{green}{}` |
 | `href` | `\href{url}{display}` (manual) |
-| `ph` | `\placeholder` (manual) |
 
 ### Text abbreviations
 
