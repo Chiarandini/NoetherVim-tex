@@ -54,7 +54,7 @@ part of its `latex` bundle.
 
 Required: ~
 - Neovim >= 0.10
-- LuaSnip: snippet engine
+- LuaSnip >= 2.2: snippet engine
 - VimTeX: environment and math zone detection
 - Treesitter `latex` parser: for textobjects and highlights
 

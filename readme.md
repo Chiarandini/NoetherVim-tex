@@ -20,7 +20,7 @@ Standalone by design, but integrates seamlessly with [NoetherVim](https://github
 ## Requirements
 
 - Neovim >= 0.10
-- [LuaSnip](https://github.com/L3MON4D3/LuaSnip) — snippet engine
+- [LuaSnip](https://github.com/L3MON4D3/LuaSnip) >= 2.2 — snippet engine
 - [VimTeX](https://github.com/lervag/vimtex) — environment and math zone detection
 - Treesitter `latex` parser — for textobject navigation and syntax highlights
 

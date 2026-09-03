@@ -126,8 +126,20 @@ function M.setup(opts)
     end
 
     -- Load any extra user-specified snippet paths.
+    --
+    -- lazy_paths, not paths, and only here: the two loads above name
+    -- directories that ship with the plugin, so they exist by construction,
+    -- while an extra path is the reader's own and may well be set before the
+    -- directory is made. A `paths` root that does not exist when this runs is
+    -- dropped with nothing but a line in LuaSnip's log, and creating the
+    -- directory afterwards changes nothing until the next restart.
+    -- lazy_paths watches the parent for its creation instead.
+    --
+    -- Empty `paths` is load-bearing rather than decorative: omitting the key
+    -- does not mean "no eager paths", it falls back to scanning runtimepath
+    -- for `luasnippets/` directories.
     for _, path in ipairs(M.config.extra_snippet_paths) do
-      loaders.lazy_load({ paths = vim.fn.expand(path) })
+      loaders.lazy_load({ paths = {}, lazy_paths = { vim.fn.expand(path) } })
     end
   end
 
