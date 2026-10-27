@@ -58,6 +58,30 @@ end, { desc = "noethervim-tex: replace accented token with a suggestion" })
 -- ── User commands ─────────────────────────────────────────────────────
 require("noethervim-tex.accent_spell.commands").register()
 
+-- Preamble: a bang uses the other mode (inline when `preamble.mode` is
+-- "vendor", and the reverse), so either is one keystroke away.
+vim.api.nvim_create_user_command("NoetherTexNew", function(o)
+  local preamble = require("noethervim-tex.preamble")
+  local mode = preamble.config().mode
+  preamble.new_document(o.args, o.bang and preamble.flip(mode) or mode)
+end, {
+  nargs = "?",
+  bang = true,
+  complete = function() return require("noethervim-tex.preamble").complete_templates() end,
+  desc = "noethervim-tex: start an empty buffer from a preamble template",
+})
+
+vim.api.nvim_create_user_command("NoetherTexFragment", function(o)
+  local preamble = require("noethervim-tex.preamble")
+  local mode = preamble.config().mode
+  preamble.insert_fragment(o.args, o.bang and preamble.flip(mode) or mode)
+end, {
+  nargs = "?",
+  bang = true,
+  complete = function() return require("noethervim-tex.preamble").complete_fragments() end,
+  desc = "noethervim-tex: insert a preamble fragment at the cursor",
+})
+
 -- ── Autocmd: refresh diagnostics on buffer events ─────────────────────
 -- maybe_refresh is a no-op when the feature is disabled (per-buffer or
 -- globally), so registering unconditionally is safe.

@@ -1,3 +1,5 @@
+:NoetherTexFragment	noethervim-tex.txt	/*:NoetherTexFragment*
+:NoetherTexNew	noethervim-tex.txt	/*:NoetherTexNew*
 noethervim-tex	noethervim-tex.txt	/*noethervim-tex*
 noethervim-tex-abbreviations	noethervim-tex.txt	/*noethervim-tex-abbreviations*
 noethervim-tex-accent-commands	noethervim-tex.txt	/*noethervim-tex-accent-commands*
@@ -25,6 +27,7 @@ noethervim-tex-spell	noethervim-tex.txt	/*noethervim-tex-spell*
 noethervim-tex-spell-accents	noethervim-tex.txt	/*noethervim-tex-spell-accents*
 noethervim-tex-spell-math	noethervim-tex.txt	/*noethervim-tex-spell-math*
 noethervim-tex-structure	noethervim-tex.txt	/*noethervim-tex-structure*
+noethervim-tex-templates	noethervim-tex.txt	/*noethervim-tex-templates*
 noethervim-tex-textobjects	noethervim-tex.txt	/*noethervim-tex-textobjects*
 noethervim-tex.txt	noethervim-tex.txt	/*noethervim-tex.txt*
 opens	noethervim-tex.txt	/*opens*

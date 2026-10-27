@@ -11,8 +11,8 @@
 -- Preamble templates. Every snippet here is gated on tex_utils.in_preamble,
 -- so the triggers stay out of the way once \begin{document} is open.
 --
--- These are deliberately self-contained: no file IO and no reliance on
--- preamble_folder, so they work on a fresh install. To assemble a preamble out
+-- These are deliberately self-contained: no file IO and no reliance on a
+-- preamble library, so they work on a fresh install. To assemble a preamble out
 -- of your own modular fragments instead, type `@` at the start of a line and
 -- use the preamble completion source.
 local ls = require("luasnip")

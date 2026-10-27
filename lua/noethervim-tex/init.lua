@@ -3,16 +3,19 @@
 --- Provides:
 ---   • LuaSnip snippet collection   (LuaSnip/tex/)
 ---   • Treesitter queries            (queries/latex/)
----   • blink.cmp preamble source     (sources/preambles.lua)
+---   • Preamble fragments and templates (preamble.lua: `@` completion in
+---     sources/preambles.lua, :NoetherTexNew, :NoetherTexFragment)
 ---   • Treesitter navigation motions (]g [g ]p [p ]P [P ]x [x ]X [X)
 ---   • Writing-paragraph text object (ig/ag — a paragraph that stops at
 ---     display math, environments, \item and sectioning)
 ---
 --- Setup:
 ---   require("noethervim-tex").setup({
----     preamble = {                           -- where `@` looks for fragments
+---     preamble = {                           -- fragments and templates
 ---       folders = { "preamble",              -- relative: the project, \input
----                   "~/my/preambles/" },     -- absolute: your library, inlined
+---                   "~/my/preambles/" },     -- absolute: your library
+---       mode    = "vendor",                  -- library fragments: copy into
+---                                            --   the project, or "inline"
 ---     },
 ---     extra_snippet_paths = { "~/my/snippets/" },  -- additional LuaSnip load paths
 ---     textobjects = true,                    -- default: true
@@ -53,19 +56,24 @@ M.config = {}
 function M.setup(opts)
   opts = opts or {}
 
-  -- Where the `@` source looks for preamble fragments, searched in order.
-  -- A relative entry is resolved against the document by walking up from it,
+  -- Where preamble fragments and templates live, searched in order. A
+  -- relative entry is resolved against the document by walking up from it,
   -- so a project's own `preamble/` is found from a chapter file and is
-  -- referenced with `\input`; an absolute entry is your library, and is
-  -- inserted inline so the document stays self-contained. `action` overrides
-  -- that rule. Same shape as `figure_folders`, deliberately.
+  -- referenced with `\input`; an absolute entry is your library. A library
+  -- fragment is never referenced by path: `mode` decides whether it is
+  -- copied into the project ("vendor") or pasted inline. Same shape as
+  -- `figure_folders`, deliberately.
+  local preamble_mod = require("noethervim-tex.preamble")
   local preamble = vim.tbl_extend("force", {
-    folders = { "preamble", vim.fn.stdpath("config") .. "/preamble/" },
-    action  = nil,
+    folders = preamble_mod.DEFAULT_FOLDERS,
+    mode    = "vendor",
+    hint    = true,
+    vars    = {},
   }, opts.preamble or {})
-  -- `preamble_folder = "..."` predates the list and still names a library.
-  if opts.preamble_folder and not (opts.preamble and opts.preamble.folders) then
-    preamble.folders = { opts.preamble_folder }
+  if not preamble_mod.MODES[preamble.mode] then
+    vim.notify(("noethervim-tex: preamble.mode must be \"vendor\" or \"inline\", got %s; using \"vendor\"")
+      :format(vim.inspect(preamble.mode)), vim.log.levels.WARN)
+    preamble.mode = "vendor"
   end
 
   -- Store resolved configuration for other modules to read.
@@ -165,6 +173,10 @@ function M.setup(opts)
     require("noethervim-tex.paragraph").setup(
       type(M.config.paragraph) == "table" and M.config.paragraph or {})
   end
+
+  -- One line of virtual text in an empty .tex buffer, naming the command
+  -- that starts it from a template. Shown only when templates exist.
+  preamble_mod.setup_hint(M.config.preamble.hint)
 
   -- PDF-follows-cursor. Registered always, enabled per buffer on request:
   -- the autocmd returns on its first line unless the buffer asked for it.

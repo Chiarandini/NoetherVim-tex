@@ -100,38 +100,44 @@ function M.check()
     cfg.debounce_ms
   ))
 
-  -- ── Preamble fragments ───────────────────────────────────────────
-  -- The `@` source is invisible when it finds nothing, and nothing creates
-  -- these folders, so say what it is looking at and what it found.
-  local ntex_ok, ntex = pcall(require, "noethervim-tex")
-  local folders = (ntex_ok and ntex.config and ntex.config.preamble
-    and ntex.config.preamble.folders)
-    or { "preamble", vim.fn.stdpath("config") .. "/preamble/" }
+  -- ── Preamble fragments and templates ─────────────────────────────
+  -- `@` and :NoetherTexNew are invisible when they find nothing, and nothing
+  -- creates these folders, so say what they look at and what they found.
+  local preamble = require("noethervim-tex.preamble")
+  local pcfg = preamble.config()
+  info(("preamble: library fragments are %s"):format(pcfg.mode == "vendor"
+    and "copied into the project (mode = \"vendor\"; :NoetherTexFragment! inserts inline)"
+    or "inserted inline (mode = \"inline\"; :NoetherTexFragment! copies into the project)"))
 
-  local total = 0
-  for _, entry in ipairs(folders) do
-    local path = vim.fn.expand(entry)
-    local absolute = path:sub(1, 1) == "/" or path:match("^%a:[\\/]") ~= nil
-    local kind = absolute and "library, inserted inline"
-      or "project, referenced with \\input"
-    if not absolute then
-      info(("preamble: `%s` (%s) -- resolved per document, so it is only "):format(entry, kind)
-        .. "searched when a tex buffer is open")
+  local fragments, templates = 0, 0
+  for _, entry in ipairs(pcfg.folders) do
+    local path = vim.fs.normalize(vim.fn.expand(entry))
+    if not preamble._is_absolute(path) then
+      info(("preamble: `%s` is the project folder, found by walking up from each document"):format(entry))
     elseif vim.fn.isdirectory(path) == 1 then
-      local count = 0
-      for name, ftype in vim.fs.dir(path) do
-        if ftype == "file" and name:match("%.tex$") then count = count + 1 end
+      local count, tcount = 0, 0
+      for name in vim.fs.dir(path) do
+        if name:match("%.tex$") then count = count + 1 end
       end
-      total = total + count
-      ok(("preamble: %d fragment%s in %s (%s)"):format(
-        count, count == 1 and "" or "s", path, kind))
+      if vim.fn.isdirectory(path .. "/templates") == 1 then
+        for name in vim.fs.dir(path .. "/templates") do
+          if name:match("%.tex$") then tcount = tcount + 1 end
+        end
+      end
+      fragments, templates = fragments + count, templates + tcount
+      ok(("preamble: library %s has %d fragment%s and %d template%s"):format(
+        path, count, count == 1 and "" or "s", tcount, tcount == 1 and "" or "s"))
     else
-      info(("preamble: %s does not exist (%s)"):format(path, kind))
+      info(("preamble: library %s does not exist"):format(path))
     end
   end
-  if total == 0 then
-    info("no preamble fragments yet -- any .tex file in a folder above becomes "
-      .. "one, and its first % comment line becomes its description")
+  if fragments == 0 then
+    info("no preamble fragments yet: any .tex file in a library folder is one, and its "
+      .. "first % comment line becomes its description")
+  end
+  if templates == 0 then
+    info("no templates yet: a .tex file in a library folder's templates/ subfolder is one, "
+      .. "and :NoetherTexNew starts a document from it")
   end
 
   -- ── Optional deps ────────────────────────────────────────────────

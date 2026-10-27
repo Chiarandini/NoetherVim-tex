@@ -86,18 +86,24 @@ Call `setup()` directly or use lazy.nvim `opts`: >lua
 Options: ~
 
     `preamble`            (table)
-        Where the `@` source looks for fragments; see
+        Preamble fragments and templates; see
         |noethervim-tex-preamble-source|. Keys:
             `folders`  (table, default: {"preamble", <config>/preamble/})
-                       Searched in order. A relative entry resolves
-                       against the document and is referenced with
-                       `\input`; an absolute one is your library and is
-                       inserted inline.
-            `action`   ("insert"|"input", default: by folder)
-                       Forces one operation for every fragment.
-
-    `preamble_folder`     (string)
-        Older spelling of a single library folder. Still accepted.
+                       Searched in order. A relative entry is the
+                       project's folder, found by walking up from the
+                       document; an absolute one is your library.
+            `mode`     ("vendor"|"inline", default: "vendor")
+                       What a library fragment becomes in a document:
+                       copied into the project and referenced, or
+                       pasted between marker lines. A bang on either
+                       command uses the other one.
+            `vars`     (table, default: {})
+                       Values for template placeholders, as strings or
+                       functions returning one, e.g.
+                       `{ author = "A. Name" }`.
+            `hint`     (boolean, default: true)
+                       Show a line in an empty `.tex` buffer naming
+                       |:NoetherTexNew|, when templates exist.
 
     `titlecase`            (table, default: no acronyms)
         `acronyms` lists words that should survive title-casing, which
@@ -294,55 +300,126 @@ mappings. Either way, non-tex buffers keep the builtin paragraph.
 ------------------------------------------------------------------------------
 6.1 PREAMBLE                                *noethervim-tex-preamble-source*
 
-A blink.cmp completion source. Type `@` at the start of a line above
-`\begin{document}`. The menu lists the `.tex` fragments it can find, with
-a preview of each in the documentation window.
+Preambles are built from fragments: `.tex` files in a preamble folder,
+each holding one piece (packages, macros, theorem declarations). Type `@`
+at the start of a line in a preamble to pick one from a completion menu,
+or run |:NoetherTexFragment|. A template assembles fragments into the start
+of a whole document, and |:NoetherTexNew| fills an empty buffer from one;
+see |noethervim-tex-templates|.
+
+`@` offers fragments above `\begin{document}` in a file with
+`\documentclass`, in a preamble file of its own (a name containing
+"preamble", or a file in a preamble folder), and in a file with nothing
+else in it yet. It stays out of a chapter that a main file `\input`s, and
+out of a subfiles child, whose preamble LaTeX ignores.
 
 Writing a fragment: ~
 
-Nothing ships in it. A fragment is any `.tex` file in one of the preamble
-folders, and its first `%` comment line becomes the description shown in
-the menu: >tex
-    % Standard mathematics packages
-    \usepackage{amsmath, amssymb, amsthm, mathtools}
-    \usepackage{cleveref}
+Nothing ships. A fragment is any `.tex` file in one of the preamble
+folders, symlinks included. Its first comment line with words in it is
+the description in the menu; borders drawn with box characters are
+skipped. Three header lines declare what the fragment needs: >tex
+    % Theorem boxes
+    % requires: packages
+    % class: book, report
+    % engine: xelatex, lualatex
+    \tcbuselibrary{theorems}
 <
-Saved as `preamble/packages.tex`, that appears as `packages` the next time
-`@` is typed. The folders are rescanned per keystroke, so nothing needs
-restarting.
+`requires` names other fragments, `class` the document classes the
+fragment is written for, and `engine` the engines it compiles with. None
+is enforced. Each produces a warning when it is not met, and so does a
+`\usepackage` that loads a package again with an option the first load
+lacked, which LaTeX rejects as an option clash. The engine is read from a
+`%! TEX program = xelatex` magic comment, when the document has one.
 
 Where fragments come from: ~
 
-Two folders are searched, and a name found in the first shadows the
-second.
-
     `project`   a relative entry, found by walking up from the document.
-               Default: `preamble`. Accepting writes `\input{...}`.
+               Default: `preamble`. Its fragments travel with the
+               document, so accepting one writes `\input{...}`.
 
     `library`   an absolute entry. Default: `preamble/` inside the Neovim
-               config directory. Accepting inserts the contents.
+               config directory. Its path exists on one machine only, so
+               a library fragment is never referenced by it: it is copied
+               into the project or pasted inline, per `mode`.
 
-The split is not a preference. A project's fragment travels with the
-document, so `\input` keeps twelve chapters reading one file. An `\input`
-of a library path names a directory on one machine, so a document that
-borrows from the library has to carry what it borrowed to compile
-anywhere else. The menu labels each item with its origin and with what
-accepting it will write.
+A project fragment hides a library fragment of the same name, and the
+menu says so. In a file inside the library itself (a template, say),
+accepting writes `\input{name}`, since that is how the library composes.
 
-`\input` paths resolve from the main file, which is where latexmk runs,
-so a fragment referenced from `chapters/three.tex` still points at the
-right place. When a relative path cannot be formed at all, the fragment
-is inserted rather than writing an absolute one.
+Vendor and inline: ~
+
+    `vendor`    The default. Copies the library fragment into the
+               project's preamble folder and writes
+               `\input{preamble/packages}`. The main file stays short, the
+               document compiles wherever the project goes, and the
+               project's copy is free to diverge. An existing copy is
+               never overwritten; when it differs from the library, a
+               message says the project's copy was kept.
+
+    `inline`    Pastes the contents between two marker lines: >tex
+                    % preamble:begin packages
+                    \usepackage{amsmath}
+                    % preamble:end packages
+<               One self-contained file, for a single-file upload or a
+               `.tex` sent by mail. The markers are how `@` knows the
+               fragment is already in the document.
+
+The bang forms |:NoetherTexFragment|! and |:NoetherTexNew|! use the other
+mode. A buffer with no file yet has no project to copy into, so it gets
+the fragment inline.
+
+`\input` paths resolve from the main file, which is where latexmk runs:
+the VimTeX root, else a `%! TEX root = main.tex` magic comment, else the
+document's own directory. A fragment already in the preamble is marked
+"included" in the menu, whether it came in by marker or by `\input`.
 >lua
     preamble = {
       folders = { "preamble", "~/Documents/LaTeX/preamble" },
-      action  = "insert",   -- or "input", overriding the rule above
+      mode    = "inline",
     }
 <
-`:checkhealth noethervim-tex` reports which folders resolved and how many
-fragments each holds.
+`:checkhealth noethervim-tex` reports the folders, the mode, and how many
+fragments and templates each library holds. `@` needs blink.cmp with the
+source registered; the commands do not.
 
-Requires blink.cmp to be installed and the source to be registered.
+Templates: ~
+                                                  *noethervim-tex-templates*
+A template is a `.tex` file in a library folder's `templates/` subfolder.
+It is ordinary LaTeX. Each `\input{name}` line that names a fragment is
+replaced by what inserting that fragment would write, and every other
+line is kept: >tex
+    % Lecture notes
+    \documentclass{book}
+    \input{packages}
+    \input{proofs}
+    \title{<<title>>}
+    \author{<<author>>}
+    \begin{document}
+    <<cursor>>
+    \end{document}
+<
+The leading comment lines describe the template in the picker and are
+not copied, except a `%!` magic comment among them. A placeholder is
+written `<<name>>`. A name set in `vars` is filled in; any other becomes a
+snippet tabstop, a repeated name mirrors the first, and `<<cursor>>` marks
+where the cursor ends. While templates exist, an empty `.tex` buffer shows
+one line naming |:NoetherTexNew|, or the key bound to it (`hint`).
+
+Commands: ~
+                                                            *:NoetherTexNew*
+:NoetherTexNew[!] [{template}]
+    Fill the current, empty buffer from {template}, or from one picked
+    with a preview of the result. A buffer with text in it is refused.
+
+                                                       *:NoetherTexFragment*
+:NoetherTexFragment[!] [{fragment}]
+    Insert {fragment}, or one picked with a preview, on the cursor line
+    when it is blank and below it otherwise. Only in a preamble, by the
+    rules `@` follows.
+
+With [!], both use inline when `mode` is "vendor", and vendor when it is
+"inline".
 
 ------------------------------------------------------------------------------
 6.2 FIGURES                                   *noethervim-tex-figure-source*
@@ -699,8 +776,8 @@ words.
 
 Active only before `\begin{document}`, so the triggers disappear once the
 body starts. All manual, and self-contained: no file IO and nothing to
-configure. To pull in your own modular preamble fragments instead, type `@`
-at the start of a line -- see |noethervim-tex-preamble-source|.
+configure. To build a preamble from fragments of your own instead, see
+|noethervim-tex-preamble-source|.
 
     `amsart`        amsart skeleton, with hyperref, cleveref and the
                     `thmset` declarations below

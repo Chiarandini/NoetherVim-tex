@@ -48,8 +48,9 @@ If using NoetherVim, the plugin is already included in the `latex` bundle — no
 
 ```lua
 require("noethervim-tex").setup({
-  preamble            = {                        -- preamble fragment folders
+  preamble            = {                        -- fragments and templates
     folders = { "preamble", "~/my/preambles/" }, -- project first, then library
+    mode    = "vendor",                          -- library fragments: copy, or "inline"
   },
   extra_snippet_paths = { "~/shared-snippets/" },-- additional LuaSnip load paths
   textobjects         = true,                    -- treesitter navigation (default: true)
@@ -82,8 +83,9 @@ Or via lazy.nvim `opts`:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `preamble.folders` | table | `{ "preamble", stdpath("config")/preamble/ }` | Searched in order; relative resolves against the document, absolute is your library |
-| `preamble.action` | `"insert"` \| `"input"` | by folder | Forces one operation for every fragment |
-| `preamble_folder` | string | | Older spelling of a single library folder; still accepted |
+| `preamble.mode` | `"vendor"` \| `"inline"` | `"vendor"` | A library fragment is copied into the project and referenced, or pasted between marker lines |
+| `preamble.vars` | table | `{}` | Template placeholder values, e.g. `{ author = "A. Name" }` |
+| `preamble.hint` | boolean | `true` | In an empty `.tex` buffer, name `:NoetherTexNew` while templates exist |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `follow` | table \| `false` | enabled | PDF-follows-cursor; `{ event = "moved"\|"held", debounce = 150 }`, `false` skips it |
 | `titlecase.acronyms` | table | `{}` | Acronyms that survive title-casing, as `{ "DVR" }`; without them `DVR` renders `Dvr` |
@@ -186,39 +188,42 @@ Inside `\incfig{}`, `\includegraphics{}`, or the second argument of `\import{}{}
 
 `figure_folders` is searched in order and the first one that exists wins, resolved against the **document** rather than the working directory, so it keeps working when you open a paper from elsewhere. A string, an absolute path, or a function returning either is also accepted.
 
-### Preamble completion (blink.cmp)
+### Preambles: fragments and templates
 
-Type `@` at the start of a line above `\begin{document}`. The menu lists the `.tex` fragments it can find, with a preview of each in the documentation window.
+A preamble is built from fragments: `.tex` files in a preamble folder, each holding one piece. Type `@` at the start of a line in a preamble to pick one from a completion menu (blink.cmp), or run `:NoetherTexFragment`. A template assembles fragments into the start of a whole document, and `:NoetherTexNew` fills an empty buffer from one.
 
-Nothing ships in it. A fragment is any `.tex` file in one of the preamble folders, and its first `%` comment line becomes the description shown in the menu:
+Nothing ships. A fragment is any `.tex` file in a preamble folder; its first comment line becomes its description, and optional header lines declare what it needs:
 
 ```tex
-% Standard mathematics packages
-\usepackage{amsmath, amssymb, amsthm, mathtools}
-\usepackage{cleveref}
+% Theorem boxes
+% requires: packages
+% class: book, report
+\tcbuselibrary{theorems}
 ```
 
-Saved as `preamble/packages.tex`, that appears as `packages` the next time `@` is typed; the folders are rescanned per keystroke, so nothing needs restarting.
-
-Two folders are searched, and a name found in the first shadows the second:
+A missing requirement, a different class or engine, and a package loaded twice with conflicting options each produce a warning when the fragment goes in.
 
 | Folder | Default | Accepting a fragment |
 |---|---|---|
 | **project**: a relative entry, found by walking up from the document | `preamble` | writes `\input{...}` |
-| **library**: an absolute entry | `preamble/` in your Neovim config | inserts the contents |
+| **library**: an absolute entry | `preamble/` in your Neovim config | copies it into the project and writes `\input{preamble/name}` (`mode = "vendor"`), or pastes it between `% preamble:begin` / `% preamble:end` lines (`mode = "inline"`) |
 
-The split is not a preference. A project's fragment travels with the document, so `\input` keeps twelve chapters reading one file; `\input` of a library path names a directory on one machine, so a document that borrows from the library has to carry what it borrowed to compile anywhere else. The menu labels each item with its origin and what accepting it will write.
+A library path exists on one machine only, so a document never references one: vendoring keeps the main file short and the document compiling wherever the project goes, and inline gives one self-contained file. A bang (`:NoetherTexFragment!`, `:NoetherTexNew!`) uses the other mode. An existing project copy is never overwritten. `\input` paths resolve from the main file (the VimTeX root, else a `%! TEX root` magic comment), so a fragment added from `chapters/three.tex` still points at the right place.
 
-`\input` paths resolve from the main file, which is where latexmk runs, so a fragment referenced from `chapters/three.tex` still points at the right place. When a relative path cannot be formed at all, the fragment is inserted instead of writing an absolute one.
+A template is a `.tex` file in the library's `templates/` folder. Each `\input{name}` line naming a fragment is expanded as above, `<<name>>` placeholders become snippet tabstops (or are filled from `preamble.vars`), and `<<cursor>>` marks where the cursor ends:
 
-```lua
-preamble = {
-  folders = { "preamble", "~/Documents/LaTeX/preamble" },
-  action  = "insert",   -- or "input", to override the rule above entirely
-}
+```tex
+% Lecture notes
+\documentclass{book}
+\input{packages}
+\input{proofs}
+\title{<<title>>}
+\begin{document}
+<<cursor>>
+\end{document}
 ```
 
-`:checkhealth noethervim-tex` reports which folders resolved and how many fragments each holds.
+`:checkhealth noethervim-tex` reports the folders, the mode, and what each library holds. Full reference: `:h noethervim-tex-preamble-source`.
 
 ### Treesitter highlights
 
