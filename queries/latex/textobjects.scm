@@ -13,7 +13,7 @@
 ;;
 ;;   move = { goto_next_start = { ["]i"] = "@item.outer" } },
 ;;
-;; NoetherVim binds `]i` / `[i` and `>i` / `<i` to it. To select an item, use
+;; NoetherVim binds `]i` / `[i` and `>I` / `<I` to it. To select an item, use
 ;; VimTeX's `am` / `im`: NoetherVim keeps treesitter selections out of tex
 ;; buffers, so a `select` binding of this capture would never be reached there.
 
