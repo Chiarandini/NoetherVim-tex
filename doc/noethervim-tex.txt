@@ -225,6 +225,12 @@ other file does. Bind it if you would rather have chapters: >lua
                   desc = "chapter" },
     }
 <
+The proof motions take `]p`, `[p`, `]P` and `[P`, which are Vim's
+put-with-indent (|]p|) in every other buffer. A tex document is jumped
+through by its proofs far more often than it is pasted into with indent;
+to keep Vim's keys instead: >lua
+    textobjects = { proof = false, proof_end = false }
+<
 
 Uses native `vim.treesitter`; no nvim-treesitter-textobjects plugin is
 required. Disable the motions entirely with `textobjects = false`.

@@ -140,6 +140,8 @@ textobjects = {
 
 Chapter navigation ships unbound. `]c` and `[c` are Vim's diff-mode change motions and gitsigns' hunk motions, which a tex buffer wants as much as any other file does.
 
+The proof motions take `]p`, `[p`, `]P` and `[P`, which are Vim's put-with-indent in every other buffer. A tex document is jumped through by its proofs far more often than it is pasted into with indent; to keep Vim's keys instead, set `textobjects = { proof = false, proof_end = false }`.
+
 ### Writing-paragraph text object
 
 Vim's `ip` is delimited by blank lines and nothing else, which is the wrong notion of "paragraph" in a tex document. Display math, list environments and theorem bodies are routinely written with no blank line around them, so `vip` on a line of writing swallows the equation below it and the writing after that — three unrelated things, one selection.
