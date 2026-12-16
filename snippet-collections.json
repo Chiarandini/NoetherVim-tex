@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "NoetherVim-tex",
+  "collections": [
+    { "label": "LaTeX snippets", "format": "lua", "path": "LuaSnip" },
+    { "id": "conventions", "label": "Theorem family, two-argument form", "format": "lua",
+      "path": "snippets/conventions", "default": "off" },
+    { "id": "acronyms", "label": "Prose shorthand (wlog, tfae, iff)", "format": "lua",
+      "path": "snippets/acronyms", "default": "off" }
+  ]
+}

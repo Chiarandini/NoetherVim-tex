@@ -53,6 +53,56 @@ local _root = vim.fn.fnamemodify(
 --- Stored configuration, readable by other modules (e.g. sources/preambles.lua).
 M.config = {}
 
+--- Load the snippet collections.
+---
+--- With snipdex managing snippets (it claims this plugin: it reads its
+--- snippet-collections.json), snipdex loads them, and which are on is its
+--- business: `snippets = { conventions, acronyms }` is no longer read
+--- there (NoetherVim's converter moves it into snippet-policy.json once).
+--- Extra paths become roots of yours, which snipdex registers. Without
+--- snipdex, or under a plugin manager it does not know (then it claims
+--- nothing), this loads them itself, as it always has.
+function M.load_snippets()
+  local ok_sd, sd = pcall(require, "snipdex")
+  if ok_sd and type(sd.claims) == "function" and sd.claims(_root) then
+    for _, path in ipairs(M.config.extra_snippet_paths) do
+      sd.add_user_root({ path = vim.fn.expand(path) })
+    end
+    return "snipdex"
+  end
+
+  local ok_ls, loaders = pcall(require, "luasnip.loaders.from_lua")
+  if not ok_ls then return nil end
+  loaders.lazy_load({ paths = _root .. "/LuaSnip/" })
+
+  -- The optional sets live outside LuaSnip/ precisely so that the tree
+  -- above can stay an unconditional load. Opting in adds a path rather
+  -- than filtering a list, so a set that is off costs nothing to skip.
+  for name, dir in pairs({ conventions = "conventions", acronyms = "acronyms" }) do
+    if M.config.snippets[name] then
+      loaders.lazy_load({ paths = _root .. "/snippets/" .. dir .. "/" })
+    end
+  end
+
+  -- Load any extra user-specified snippet paths.
+  --
+  -- lazy_paths, not paths, and only here: the two loads above name
+  -- directories that ship with the plugin, so they exist by construction,
+  -- while an extra path is the reader's own and may well be set before the
+  -- directory is made. A `paths` root that does not exist when this runs is
+  -- dropped with nothing but a line in LuaSnip's log, and creating the
+  -- directory afterwards changes nothing until the next restart.
+  -- lazy_paths watches the parent for its creation instead.
+  --
+  -- Empty `paths` is load-bearing rather than decorative: omitting the key
+  -- does not mean "no eager paths", it falls back to scanning runtimepath
+  -- for `luasnippets/` directories.
+  for _, path in ipairs(M.config.extra_snippet_paths) do
+    loaders.lazy_load({ paths = {}, lazy_paths = { vim.fn.expand(path) } })
+  end
+  return "self"
+end
+
 function M.setup(opts)
   opts = opts or {}
 
@@ -106,6 +156,9 @@ function M.setup(opts)
     --                Needs the declarations `:thmset` writes.
     --   acronyms     prose shorthand (wlog, tfae, iff, ...). No dependency;
     --                off because it is one writer's voice, not a default.
+    -- With snipdex managing snippets this is not read: the manifest
+    -- (snippet-collections.json) declares both sets off by default, and
+    -- snipdex's choices switch them (see M.load_snippets).
     snippets            = vim.tbl_extend("force",
       { conventions = false, acronyms = false }, opts.snippets or {}),
     -- `follow = false` skips the autocmd and the command entirely; a table
@@ -117,39 +170,8 @@ function M.setup(opts)
     paragraph           = opts.paragraph,
   }
 
-  -- Register LuaSnip snippets from this plugin's LuaSnip/ directory.
-  -- User snippets at stdpath("config")/LuaSnip/ are loaded separately
-  -- by NoetherVim's lua-snip.lua — both coexist.
-  local ok_ls, loaders = pcall(require, "luasnip.loaders.from_lua")
-  if ok_ls then
-    loaders.lazy_load({ paths = _root .. "/LuaSnip/" })
-
-    -- The optional sets live outside LuaSnip/ precisely so that the tree
-    -- above can stay an unconditional load. Opting in adds a path rather
-    -- than filtering a list, so a set that is off costs nothing to skip.
-    for name, dir in pairs({ conventions = "conventions", acronyms = "acronyms" }) do
-      if M.config.snippets[name] then
-        loaders.lazy_load({ paths = _root .. "/snippets/" .. dir .. "/" })
-      end
-    end
-
-    -- Load any extra user-specified snippet paths.
-    --
-    -- lazy_paths, not paths, and only here: the two loads above name
-    -- directories that ship with the plugin, so they exist by construction,
-    -- while an extra path is the reader's own and may well be set before the
-    -- directory is made. A `paths` root that does not exist when this runs is
-    -- dropped with nothing but a line in LuaSnip's log, and creating the
-    -- directory afterwards changes nothing until the next restart.
-    -- lazy_paths watches the parent for its creation instead.
-    --
-    -- Empty `paths` is load-bearing rather than decorative: omitting the key
-    -- does not mean "no eager paths", it falls back to scanning runtimepath
-    -- for `luasnippets/` directories.
-    for _, path in ipairs(M.config.extra_snippet_paths) do
-      loaders.lazy_load({ paths = {}, lazy_paths = { vim.fn.expand(path) } })
-    end
-  end
+  -- "snipdex" or "self": who loads the snippets (checked by tests).
+  M.snippets_loaded_by = M.load_snippets()
 
   -- Register LaTeX-specific treesitter navigation keybindings. The option is
   -- passed through untouched: the module owns the on/off decision, so that
