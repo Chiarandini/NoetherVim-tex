@@ -18,5 +18,14 @@ for _, path in ipairs(plenary_candidates) do
   end
 end
 
+-- LuaSnip, for the snippet files' tests; they are skipped without it.
+for _, root in ipairs({ "~/.local/share/nvim/lazy", "~/.local/share/noethervim/lazy" }) do
+  local path = vim.fn.expand(root .. "/LuaSnip")
+  if vim.uv.fs_stat(path) then
+    vim.opt.rtp:append(path)
+    break
+  end
+end
+
 vim.cmd("runtime plugin/plenary.vim")
 require("plenary.busted")

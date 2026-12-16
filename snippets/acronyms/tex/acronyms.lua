@@ -74,10 +74,10 @@ return
 		t('the following are equivalent')
 	),
 	s(
-		{trig = 'Tfae', name = 'the following are equivalent'},
+		{trig = 'Tfae', name = 'the following are equivalent (Tfae)'},
 		t('The following are equivalent')	),
 	s(
-		{trig = 'TFAE', name = 'the following are equivalent'},
+		{trig = 'TFAE', name = 'the following are equivalent (TFAE)'},
 		t('the following are equivalent')	),
 	-- "Finite dimensional vector space"
 	s(
@@ -180,7 +180,7 @@ return
 		),
 	-- "if and only if"
 	s(
-		{trig = 'iff', name = 'if and only if'},
+		{trig = 'iff', name = 'if and only if (maths)'},
 		t('\\text{ if and only if }'),
 		{
 			condition = tex_utils.in_mathzone

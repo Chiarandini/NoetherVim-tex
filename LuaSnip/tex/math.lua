@@ -150,7 +150,7 @@ return
 	}
 	),
 	-- square matrix snippet
-	s({ trig='([bBpvV]?)mat:?(%d+)([ar]?)', regTrig=true, name='matrix', dscr='square matrix'},
+	s({ trig='([bBpvV]?)mat:?(%d+)([ar]?)', regTrig=true, name='square matrix', dscr='square matrix'},
     fmta([[
     \begin{<>}<>
     <>\end{<>}]],
@@ -245,7 +245,7 @@ return
 	),
 	-- abs braces
 	s(
-		{trig = '||', wordTrig = false, name='Parenthesis'},
+		{trig = '||', wordTrig = false, name='absolute value'},
 		{t('\\left|'), d(1, get_visual_node), t('\\right|')},
 		{
 			condition = tex_utils.math_outside_spec,
@@ -254,7 +254,7 @@ return
 	),
 	-- angle brakets
 	s(
-		{trig = '<<', name='set', wordTrig = false, dscr='set with optional set-builder notation'},
+		{trig = '<<', name='angle brackets', wordTrig = false, dscr='angle brackets'},
 		fmta([[
 		\langle <> \rangle
 		]],
@@ -441,7 +441,7 @@ return
 	),
 	-- create super-script
 	s(
-	{trig = '^^', name = 'create underscore'},
+	{trig = '^^', name = 'create superscript'},
 	{t('^{'), i(1), t('}')},
 	{
 		condition = tex_utils.in_mathzone,
