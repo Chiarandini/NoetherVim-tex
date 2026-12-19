@@ -104,8 +104,8 @@ Or via lazy.nvim `opts`:
 | `accent_spell.severity` | integer | `INFO` | `vim.diagnostic.severity.{HINT,INFO,WARN,ERROR}` |
 | `accent_spell.debounce_ms` | integer | `250` | Refresh debounce window |
 | `accent_spell.decoder_extras` | table | `{}` | `{ [accent..letter] = "unicode" }` overrides |
-| `snippets.conventions` | boolean | `false` | Two-argument theorem family; see [Switchable sets](#switchable-sets) |
-| `snippets.acronyms` | boolean | `false` | Prose shorthand; see [Switchable sets](#switchable-sets) |
+| `snippets.conventions` | boolean | `false` | Two-argument theorem family; see [Switchable sets](#switchable-sets) (not read under NoetherVim's snippet manager) |
+| `snippets.acronyms` | boolean | `false` | Prose shorthand; see [Switchable sets](#switchable-sets) (not read under NoetherVim's snippet manager) |
 
 ---
 
@@ -309,6 +309,8 @@ Snippets are either **manual** (expand with the LuaSnip expand key) or **auto** 
 ```lua
 snippets = { conventions = true, acronyms = true }   -- both default false
 ```
+
+Under [NoetherVim](https://github.com/Chiarandini/NoetherVim), its snippet manager (snipdex) loads these snippets from the plugin's `snippet-collections.json`: the two sets are the collections `NoetherVim-tex/conventions` and `NoetherVim-tex/acronyms`, switched on in the snippet picker's collections view (`<Space>cs`, then `<A-c>`), and the `snippets` option is not read (a value you set is moved there once).
 
 - **`conventions`**: the theorem family as `:thm`, `:defn`, `:prop`, `:lem`, `:cor`, `:example`, `:exercise` and `:box`, in the two-argument `\begin{defn}{Name}{label}` form with an `\index` entry. Off because that form needs declarations a reader's preamble may not have; the [LaTeX setup guide](https://nathanaelsrawley.com/noethervim/guides/latex-setup/) writes them out.
 - **`acronyms`**: prose shorthand, where `tfae` becomes "the following are equivalent" and `wlog`, `wrt`, `ftsoc`, `SES` and `iff` do the same. Off for a different reason: it needs no preamble at all, it is simply one writer's vocabulary, and `fg` and `st` shadow real words.

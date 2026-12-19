@@ -134,6 +134,8 @@ Options: ~
 
     `extra_snippet_paths`  (table, default: {})
         Additional directories for LuaSnip to lazy-load snippets from.
+        Under snipdex (|noethervim-tex-snipdex|), each is a collection of
+        yours, `@user/<folder name>`.
 
     `follow`               (table|false, default: enabled)
         PDF-follows-cursor. `false` skips it entirely. Keys:
@@ -151,7 +153,9 @@ Options: ~
         Snippet sets beyond the ones that work in any LaTeX document.
             `conventions`  (boolean) two-argument theorem family
             `acronyms`     (boolean) prose shorthand
-        See |noethervim-tex-snippets|.
+        Not read under snipdex, where the sets are switched as
+        collections (|noethervim-tex-snipdex|). See
+        |noethervim-tex-snippets|.
 
     `theorem_highlight`    (boolean, default: true)
         Colors the label argument of `\begin{thm}{Name}{label}`; see
@@ -596,6 +600,15 @@ ship switched off, `conventions` and `acronyms`, each of which assumes
 something about you rather than about LaTeX. Switch them on with: >lua
     snippets = { conventions = true, acronyms = true }
 <
+                                                  *noethervim-tex-snipdex*
+With snipdex, the snippet manager NoetherVim installs, the plugin's
+`snippet-collections.json` declares three collections, `NoetherVim-tex`,
+`NoetherVim-tex/conventions` and `NoetherVim-tex/acronyms`, the last two
+off by default, and snipdex loads them instead of `setup()`. The sets are
+then switched like any collection, in NoetherVim's snippet picker
+(SearchLeader+cs, then `<A-c>`), and the `snippets` option is not read; a
+value you set is moved into snipdex's choices once. Every snippet has a
+name of its own in its file, so each can be switched off alone.
 
 Snippets are either manual (expand with LuaSnip expand key) or auto
 (expand immediately when the trigger is typed in the correct context).
