@@ -12,37 +12,33 @@ local line_begin = require("luasnip.extras.expand_conditions").line_begin
 local M = {}
 
 -- ----------------------------------------------------------------------------
--- Summary: When `LS_SELECT_RAW` is populated with a visual selection, the function
--- returns an insert node whose initial text is set to the visual selection.
--- When `LS_SELECT_RAW` is empty, the function simply returns an empty insert node.
+-- What was selected before the trigger was typed, as a node: `make` builds it
+-- from the selected lines. With no selection, an empty tabstop to type in.
+
+local function from_selection(parent, make)
+	local selected = parent.snippet.env.LS_SELECT_RAW
+	return sn(nil, #selected > 0 and make(selected) or i(1))
+end
 
 local function modifyInitialWhiteSpace(text)
 	return ' ' .. text:gsub("^%s*(.+)", "%1")
 end
 
-function M.get_visual_node(args, parent)
-	if #parent.snippet.env.LS_SELECT_RAW > 0 then
-		return sn(nil, t(parent.snippet.env.LS_SELECT_RAW))
-	else -- If LS_SELECT_RAW is empty, return a blank insert node
-		return sn(nil, i(1))
-	end
+--- The selection as fixed text.
+function M.get_visual_node(_, parent)
+	return from_selection(parent, function(selected) return t(selected) end)
 end
 
-
-function M.get_visual_insert_node(args, parent)
-	if #parent.snippet.env.LS_SELECT_RAW > 0 then
-		return sn(nil, i(1, parent.snippet.env.LS_SELECT_RAW))
-	else -- If LS_SELECT_RAW is empty, return a blank insert node
-		return sn(nil, i(1))
-	end
+--- The selection as a tabstop, so it can be edited or replaced.
+function M.get_visual_insert_node(_, parent)
+	return from_selection(parent, function(selected) return i(1, selected) end)
 end
 
-function M.get_visual_space_insert_node(args, parent)
-	if #parent.snippet.env.LS_SELECT_RAW > 0 then
-		return sn(nil, i(1, modifyInitialWhiteSpace(parent.snippet.env.LS_SELECT_RAW)))
-	else -- If LS_SELECT_RAW is empty, return a blank insert node
-		return sn(nil, i(1))
-	end
+--- The same, after exactly one space.
+function M.get_visual_space_insert_node(_, parent)
+	return from_selection(parent, function(selected)
+		return i(1, modifyInitialWhiteSpace(selected))
+	end)
 end
 
 function M.get_visual_text(args, parent)
@@ -117,13 +113,13 @@ end
 -- └────────────────────────────┘
 
 local tex_utils = {}
-tex_utils.in_env = function(name) -- generic environment detection (within document)
+tex_utils.in_env = function(name) -- inside `name`, itself inside the document
 	local is_inside = vim.fn["vimtex#env#is_inside"](name)
 	local in_doc = vim.fn["vimtex#env#is_inside"]('document')
 	return (is_inside[1] > 0 and is_inside[2] > 0) and (in_doc[1] > 0 and in_doc[2] > 0)
 end
 
-tex_utils.in_mathzone = function() -- math context detection
+tex_utils.in_mathzone = function()
 	return ( vim.fn["vimtex#syntax#in_mathzone"]() == 1 )
 end
 
@@ -199,27 +195,27 @@ tex_utils.beginning_text = function(line_to_cursor, matched_trigger, _captures)
 		and line_begin(line_to_cursor, matched_trigger) ~= nil
 end
 
-tex_utils.in_comment = function() -- comment detection
+tex_utils.in_comment = function()
 	return vim.fn["vimtex#syntax#in_comment"]() == 1
 end
 
-tex_utils.in_equation = function() -- equation environment detection
+tex_utils.in_equation = function()
 	return tex_utils.in_env("equation")
 end
 
-tex_utils.in_align = function() -- equation environment detection
+tex_utils.in_align = function()
 	return tex_utils.in_env("align*") or tex_utils.in_env("align")
 end
 
-tex_utils.in_itemize = function() -- itemize environment detection
+tex_utils.in_itemize = function()
 	return tex_utils.in_env("itemize")
 end
 
-tex_utils.in_cases = function() -- itemize environment detection
+tex_utils.in_cases = function()
 	return tex_utils.in_env("cases")
 end
 
-tex_utils.in_tikz = function() -- TikZ picture environment detection
+tex_utils.in_tikz = function()
 	return tex_utils.in_env("tikzpicture")
 end
 --- Beginning of a line, above `\begin{document}`. Indentation is allowed, so

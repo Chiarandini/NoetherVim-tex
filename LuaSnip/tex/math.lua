@@ -8,7 +8,6 @@
 --   |  | |     |  |  |     \    |  |  ||  ||  |  |  | |     | |  |  \    |
 --   |__| |_____|__|__|      \___|__|__|____|__|  |__| |_____| |__|   \___|
 -- ========================================================================
--- Abbreviations used in this article and the LuaSnip docs
 local ls = require("luasnip")
 local s = ls.snippet
 local sn = ls.snippet_node
