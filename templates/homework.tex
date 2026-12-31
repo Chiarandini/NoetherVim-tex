@@ -1,0 +1,48 @@
+% Homework: numbered problems, solutions, your name on every page
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+
+\newcommand{\course}{<<course>>}
+\newcommand{\assignment}{<<assignment>>}
+\newcommand{\student}{<<author>>}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\course}
+\chead{\assignment}
+\rhead{\student}
+\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+
+% \begin{problem} counts for you; \begin{problem}[3.12] uses the book's number
+\newcounter{problem}
+\newenvironment{problem}[1][]{%
+  \par\bigskip\noindent
+  \if\relax\detokenize{#1}\relax
+    \refstepcounter{problem}\textbf{Problem \theproblem.}%
+  \else
+    \textbf{Problem #1.}%
+  \fi
+  \ \itshape\ignorespaces
+}{\par}
+\newenvironment{solution}{\begin{proof}[Solution]}{\end{proof}}
+
+\begin{document}
+
+\begin{problem}
+  <<cursor>>
+\end{problem}
+
+\begin{solution}
+
+\end{solution}
+
+\end{document}

@@ -4,7 +4,9 @@
 ---   • LuaSnip snippet collection   (LuaSnip/tex/)
 ---   • Treesitter queries            (queries/latex/)
 ---   • Preamble fragments and templates (preamble.lua: `@` completion in
----     sources/preambles.lua, :NoetherTexNew, :NoetherTexFragment)
+---     sources/preambles.lua, :NoetherTexNew, :NoetherTexFragment), and
+---     making templates (templates.lua: :NoetherTexTemplate,
+---     :NoetherTexSaveTemplate)
 ---   • Treesitter navigation motions (]g [g ]p [p ]P [P ]x [x ]X [X)
 ---   • Writing-paragraph text object (ig/ag — a paragraph that stops at
 ---     display math, environments, \item and sectioning)

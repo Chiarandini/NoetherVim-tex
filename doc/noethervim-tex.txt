@@ -103,7 +103,10 @@ Options: ~
                        `{ author = "A. Name" }`.
             `hint`     (boolean, default: true)
                        Show a line in an empty `.tex` buffer naming
-                       |:NoetherTexNew|, when templates exist.
+                       |:NoetherTexNew|, or your key for it.
+            `builtin_templates`  (boolean, default: true)
+                       Offer the templates that ship with the plugin
+                       besides your own.
 
     `titlecase`            (table, default: no acronyms)
         `acronyms` lists words that should survive title-casing, which
@@ -313,9 +316,8 @@ mappings. Either way, non-tex buffers keep the builtin paragraph.
 Preambles are built from fragments: `.tex` files in a preamble folder,
 each holding one piece (packages, macros, theorem declarations). Type `@`
 at the start of a line in a preamble to pick one from a completion menu,
-or run |:NoetherTexFragment|. A template assembles fragments into the start
-of a whole document, and |:NoetherTexNew| fills an empty buffer from one;
-see |noethervim-tex-templates|.
+or run |:NoetherTexFragment|. A template is the start of a whole document,
+and |:NoetherTexNew| starts one from it; see |noethervim-tex-templates|.
 
 `@` offers fragments above `\begin{document}` in a file with
 `\documentclass`, in a preamble file of its own (a name containing
@@ -325,7 +327,7 @@ out of a subfiles child, whose preamble LaTeX ignores.
 
 Writing a fragment: ~
 
-Nothing ships. A fragment is any `.tex` file in one of the preamble
+No fragments ship. A fragment is any `.tex` file in one of the preamble
 folders, symlinks included. Its first comment line with words in it is
 the description in the menu; borders drawn with box characters are
 skipped. Three header lines declare what the fragment needs: >tex
@@ -395,8 +397,31 @@ source registered; the commands do not.
 
 Templates: ~
                                                   *noethervim-tex-templates*
-A template is a `.tex` file in a library folder's `templates/` subfolder.
-It is ordinary LaTeX. Each `\input{name}` line that names a fragment is
+A template is the start of a whole document. Five ship, each a plain,
+self-contained file that compiles with pdflatex and lualatex:
+
+    `paper`      amsart, theorem environments, abstract
+    `homework`   numbered problems and solutions, your name on every page
+    `notes`      an article with theorem environments and contents
+    `book`       chapters, front matter, index
+    `slides`     beamer
+
+Yours are `.tex` files in a library folder's `templates/` subfolder. One
+with the name of a built-in template replaces it, and
+`builtin_templates = false` hides the built-in ones.
+
+To change a built-in template, press <C-e> on it in the picker of
+|:NoetherTexNew| or |:NoetherTexTemplate|. Your own copy opens, with
+comments explaining the fields: change a word, or replace the `problem`
+environment of `homework` with an `enumerate`, and |:w|. The list then calls
+it "your version"; delete the file to have the built-in one back. To
+have both, press <C-y> instead and give the copy a name of its own.
+
+To make one, turn a document you have into a template with
+|:NoetherTexSaveTemplate|, or start from a short example with
+|:NoetherTexTemplate|. Both open the template unsaved: |:w| keeps it.
+
+A template is ordinary LaTeX. Each `\input{name}` line that names a fragment is
 replaced by what inserting that fragment would write, and every other
 line is kept: >tex
     % Lecture notes
@@ -411,16 +436,36 @@ line is kept: >tex
 <
 The leading comment lines describe the template in the picker and are
 not copied, except a `%!` magic comment among them. A placeholder is
-written `<<name>>`. A name set in `vars` is filled in; any other becomes a
-snippet tabstop, a repeated name mirrors the first, and `<<cursor>>` marks
-where the cursor ends. While templates exist, an empty `.tex` buffer shows
-one line naming |:NoetherTexNew|, or the key bound to it (`hint`).
+written `<<name>>`. A name set in `vars` is filled in, and so are
+`<<date>>` (2026-12-31) and `<<year>>`; any other becomes a snippet
+tabstop, a repeated name mirrors the first, and `<<cursor>>` marks where
+the cursor ends. An empty `.tex` buffer shows one line naming
+|:NoetherTexNew|, or the key bound to it (`hint`).
 
 Commands: ~
                                                             *:NoetherTexNew*
 :NoetherTexNew[!] [{template}]
-    Fill the current, empty buffer from {template}, or from one picked
-    with a preview of the result. A buffer with text in it is refused.
+    Start a document from {template}, or from one picked with a preview of
+    the result. An empty buffer is filled; from a buffer with text in it,
+    the name of a new file is asked for first. In the picker, <C-e> edits
+    the template instead, and <C-y> copies it to a new one.
+
+                                                       *:NoetherTexTemplate*
+:NoetherTexTemplate [{template}]
+    Edit {template}, or one picked from a list that also offers a new one
+    and has the same keys as the picker of |:NoetherTexNew|.
+    A name no template has starts a new one. A built-in template opens as
+    your own copy, which replaces it once written.
+
+                                                   *:NoetherTexSaveTemplate*
+:NoetherTexSaveTemplate [{name}]
+    Make a template called {name} from the current document. The title and
+    author become placeholders, with any styling around them kept, as does
+    any value of `vars` in the preamble; a date typed by hand becomes
+    `\today`; a fragment that came from the library is `\input{name}`
+    again; and the writing is taken out, leaving layout such as
+    `\maketitle` and `\printbibliography`. For a name that is taken, the
+    new version opens over the old one, unsaved.
 
                                                        *:NoetherTexFragment*
 :NoetherTexFragment[!] [{fragment}]
@@ -428,8 +473,28 @@ Commands: ~
     when it is blank and below it otherwise. Only in a preamble, by the
     rules `@` follows.
 
-With [!], both use inline when `mode` is "vendor", and vendor when it is
-"inline".
+With [!], |:NoetherTexNew| and |:NoetherTexFragment| use inline when `mode`
+is "vendor", and vendor when it is "inline".
+
+The plugin maps no keys. NoetherVim's latex bundle maps these: >lua
+    vim.keymap.set("n", "<localleader>pn", "<cmd>NoetherTexNew<cr>")
+    vim.keymap.set("n", "<localleader>pf", "<cmd>NoetherTexFragment<cr>")
+    vim.keymap.set("n", "<localleader>pt", "<cmd>NoetherTexTemplate<cr>")
+    vim.keymap.set("n", "<localleader>ps", "<cmd>NoetherTexSaveTemplate<cr>")
+<
+From Lua: ~
+                                             *noethervim-tex-create-document*
+`require("noethervim-tex.preamble").create({opts})` starts a named file from
+a template, for a command of your own or another plugin: >lua
+    local ok, err = require("noethervim-tex.preamble").create({
+      path     = "~/blog/primes/primes.tex",  -- its directory is made
+      template = "blog",
+      vars     = { title = "On primes" },     -- on top of `preamble.vars`
+    })
+<
+It opens the file unsaved, with the first placeholder left to fill in
+selected. A file that has text in it is never touched: `ok` is false, and
+`err` says why.
 
 ------------------------------------------------------------------------------
 6.2 FIGURES                                   *noethervim-tex-figure-source*

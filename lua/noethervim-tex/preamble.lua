@@ -4,7 +4,9 @@
 -- file in a library folder's `templates/` subfolder: the start of a whole
 -- document, whose `\input{name}` lines name the fragments it is built from.
 -- Content lives in fragments only, so a change to `packages.tex` reaches
--- every template that uses it.
+-- every template that uses it. A few templates ship with the plugin; those
+-- are whole documents with no fragments, and one of yours with the same name
+-- replaces the shipped one.
 --
 -- `preamble.folders` holds two kinds of folder:
 --
@@ -33,6 +35,18 @@ local MARK_END = "%% preamble:end %s"
 local META = { requires = true, class = true, engine = true }
 local BOM = "^\239\187\191"
 
+--- `<<title>>`, `<<due date>>`: a name starts with a letter or digit.
+local PLACEHOLDER = "<<(%w[%w _%-]*)>>"
+
+local BUILTIN_DIR = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h") .. "/templates"
+
+--- Placeholders with a value on every machine; `preamble.vars` adds to them
+--- and wins.
+local STANDARD_VARS = {
+  date = function() return os.date("%Y-%m-%d") end,
+  year = function() return os.date("%Y") end,
+}
+
 function M.config()
   local ok, ntex = pcall(require, "noethervim-tex")
   local cfg = (ok and ntex.config and ntex.config.preamble) or {}
@@ -41,7 +55,12 @@ function M.config()
     mode = M.MODES[cfg.mode] and cfg.mode or "vendor",
     hint = cfg.hint ~= false,
     vars = cfg.vars or {},
+    builtin_templates = cfg.builtin_templates ~= false,
   }
+end
+
+local function all_vars()
+  return vim.tbl_extend("force", STANDARD_VARS, M.config().vars)
 end
 
 --- The mode a bang selects: the other one.
@@ -271,22 +290,33 @@ function M.fragments(bufnr)
   return out
 end
 
---- Templates from every library folder's `templates/` subfolder.
----@return { name: string, path: string }[]
+---@class noethervim_tex.Template
+---@field name string
+---@field path string
+---@field origin "library"|"built-in"
+---@field replaces? boolean a library template that hides a built-in one
+
+--- Templates from every library folder's `templates/` subfolder, then the
+--- ones that ship with the plugin.
+---@return noethervim_tex.Template[]
 function M.templates(bufnr)
   local seen, out = {}, {}
-  for _, folder in ipairs(M.folders(bufnr)) do
-    local dir = folder.path .. "/templates"
-    if folder.origin == "library" and vim.fn.isdirectory(dir) == 1 then
-      for _, entry in ipairs(tex_files(dir)) do
-        local name = (entry:gsub("%.tex$", ""))
-        if not seen[name] then
-          seen[name] = true
-          out[#out + 1] = { name = name, path = dir .. "/" .. entry }
-        end
+  local function add(dir, origin)
+    if vim.fn.isdirectory(dir) == 0 then return end
+    for _, entry in ipairs(tex_files(dir)) do
+      local name = (entry:gsub("%.tex$", ""))
+      if not seen[name] then
+        seen[name] = { name = name, path = dir .. "/" .. entry, origin = origin }
+        out[#out + 1] = seen[name]
+      elseif origin == "built-in" then
+        seen[name].replaces = true
       end
     end
   end
+  for _, folder in ipairs(M.folders(bufnr)) do
+    if folder.origin == "library" then add(folder.path .. "/templates", "library") end
+  end
+  if M.config().builtin_templates then add(BUILTIN_DIR, "built-in") end
   return out
 end
 
@@ -485,6 +515,7 @@ end
 --- Copy a vendored file into the project, never overwriting one that is
 --- there already: the project's copy may have been edited on purpose.
 ---@return string? message
+---@return boolean? copied
 local function apply_copy(copy)
   local rel = vim.fn.fnamemodify(copy.to, ":~:.")
   if vim.uv.fs_stat(copy.to) then
@@ -498,7 +529,7 @@ local function apply_copy(copy)
   vim.fn.mkdir(vim.fs.dirname(copy.to), "p")
   local ok, err = vim.uv.fs_copyfile(copy.from, copy.to)
   if not ok then return ("could not copy to %s: %s"):format(rel, err) end
-  return ("copied %s"):format(rel)
+  return ("copied %s"):format(rel), true
 end
 
 --- Problems inserting `fragment` would cause, against `lines` (the preamble as
@@ -587,9 +618,10 @@ function M.render(bufnr, template_path, opts)
   local vars = opts.vars or {}
   if next(vars) then
     for i, line in ipairs(lines) do
-      lines[i] = line:gsub("<<(%w+)>>", function(name)
+      lines[i] = line:gsub(PLACEHOLDER, function(name)
         local value = vars[name]
         if type(value) == "function" then value = value() end
+        if type(value) == "number" then value = tostring(value) end
         if type(value) == "string" then return value end
       end)
     end
@@ -603,8 +635,9 @@ end
 function M._snippet(lines)
   local body = table.concat(lines, "\n"):gsub("[\\$}]", "\\%0")
   local index, count, has_cursor = {}, 0, false
-  body = body:gsub("<<(%w+)>>", function(name)
+  body = body:gsub(PLACEHOLDER, function(name)
     if name == "cursor" then
+      if has_cursor then return "" end
       has_cursor = true
       return "$0"
     end
@@ -624,7 +657,7 @@ local function expand(lines)
     vim.snippet.expand(M._snippet(lines))
   else
     local plain = vim.tbl_map(function(line)
-      return (line:gsub("<<cursor>>", ""):gsub("<<(%w+)>>", "%1"))
+      return (line:gsub("<<cursor>>", ""):gsub(PLACEHOLDER, "%1"))
     end, lines)
     vim.api.nvim_buf_set_lines(0, 0, -1, false, plain)
   end
@@ -637,102 +670,271 @@ local function buffer_is_empty(bufnr)
   return true
 end
 
-local function pick(title, items, on_choice)
+---@class noethervim_tex.PickItem
+---@field name string
+---@field detail? string
+---@field tag? string shown after the name
+---@field value any handed to `on_choice`
+---@field preview? { text: string, ft: string }
+
+---@class noethervim_tex.PickKey
+---@field lhs string
+---@field desc string shown in the footer
+---@field run fun(value: any) called with the item's value once the picker is closed
+
+--- The picker's keys, for the bottom edge of its input. As many as fit,
+--- dropped from the front: `<CR>` is the one that can be guessed.
+---@param hints string[][] { key, what it does }
+local function key_footer(hints)
+  local budget = math.max(20, math.floor(vim.o.columns * 0.45))
+  local width, first = 2, #hints + 1
+  for i = #hints, 1, -1 do
+    width = width + #hints[i][1] + #hints[i][2] + 4
+    if width > budget then break end
+    first = i
+  end
+  local footer = { { " ", "SnacksPickerInputBorder" } }
+  for i = first, #hints do
+    if i > first then footer[#footer + 1] = { " ─ ", "SnacksPickerInputBorder" } end
+    footer[#footer + 1] = { hints[i][1], "SnacksFooterKey" }
+    footer[#footer + 1] = { " " .. hints[i][2], "SnacksFooterDesc" }
+  end
+  footer[#footer + 1] = { " ", "SnacksPickerInputBorder" }
+  return footer
+end
+
+--- Choose from a list, with a preview where snacks.nvim is installed.
+---@param items noethervim_tex.PickItem[]
+---@param opts { confirm: string, keys?: noethervim_tex.PickKey[] } `confirm` is what the footer says `<CR>` does
+function M.pick(title, items, on_choice, opts)
+  local width, tag_width = 0, 0
+  for _, item in ipairs(items) do
+    width = math.max(width, vim.fn.strdisplaywidth(item.name))
+    tag_width = math.max(tag_width, vim.fn.strdisplaywidth(item.tag or ""))
+    item.text = vim.trim(("%s %s %s"):format(item.name, item.tag or "", item.detail or ""))
+  end
+  local function pad(text, to) return text .. (" "):rep(to - vim.fn.strdisplaywidth(text)) end
+
   local ok, Snacks = pcall(require, "snacks")
   if ok and Snacks.picker then
+    local keys, actions, hints = {}, {}, { { "<cr>", opts.confirm } }
+    for i, key in ipairs(opts.keys or {}) do
+      local action = "ntex_" .. i
+      keys[key.lhs] = { action, mode = { "n", "i" }, desc = key.desc }
+      if key.desc == opts.confirm then
+        hints[1][1] = hints[1][1] .. "/" .. key.lhs
+      else
+        hints[#hints + 1] = { key.lhs, key.desc }
+      end
+      actions[action] = function(picker, item)
+        picker:close()
+        if item then vim.schedule(function() key.run(item.value) end) end
+      end
+    end
     Snacks.picker.pick({
       title = title,
       items = items,
-      format = "text",
+      format = function(item)
+        local row = { { pad(item.name, width), "Function" } }
+        if tag_width > 0 then row[#row + 1] = { "  " .. pad(item.tag or "", tag_width), "Special" } end
+        if item.detail then row[#row + 1] = { "  " .. item.detail, "Comment" } end
+        return row
+      end,
       preview = "preview",
       confirm = function(picker, item)
         picker:close()
-        if item then on_choice(item.value) end
+        -- Once the picker's windows are gone, so what follows (a prompt, a
+        -- snippet's first field) gets the keyboard.
+        if item then vim.schedule(function() on_choice(item.value) end) end
       end,
+      actions = actions,
+      win = {
+        input = { keys = keys, footer = key_footer(hints), footer_pos = "center" },
+        list = { keys = keys },
+      },
     })
     return
   end
   vim.ui.select(items, {
     prompt = title,
-    format_item = function(item) return item.text end,
+    format_item = function(item)
+      return vim.trim(("%s  %s  %s"):format(pad(item.name, width), pad(item.tag or "", tag_width),
+        item.detail or ""))
+    end,
   }, function(item)
     if item then on_choice(item.value) end
   end)
 end
 
---- Start the current, empty buffer from a template.
+--- Templates as picker rows. `preview` returns the lines to show for one.
+---@param templates noethervim_tex.Template[]
+---@param preview fun(template: noethervim_tex.Template): string[]
+---@return noethervim_tex.PickItem[]
+function M.template_items(templates, preview)
+  return vim.tbl_map(function(template)
+    return {
+      name = template.name,
+      tag = template.origin == "built-in" and "built-in" or template.replaces and "your version" or "yours",
+      detail = M.header(template.path).desc,
+      value = template,
+      preview = { text = table.concat(preview(template), "\n"), ft = "tex" },
+    }
+  end, templates)
+end
+
+--- Fill the current buffer, which is empty, from `template`.
+---@param vars? table<string, string|fun(): string> values on top of `preamble.vars`
+local function fill(template, mode, vars)
+  local bufnr = vim.api.nvim_get_current_buf()
+  local rendered = M.render(bufnr, template.path, {
+    mode = mode,
+    vars = vim.tbl_extend("force", all_vars(), vars or {}),
+  })
+  local info, problems = {}, {}
+  local copied = {} -- one line for them all: a template may have a dozen
+  for _, use in ipairs(rendered.used) do
+    if use.plan.copy then
+      local msg, was_copied = apply_copy(use.plan.copy)
+      if was_copied then
+        copied[#copied + 1] = use.plan.copy.to
+      elseif msg then
+        info[#info + 1] = msg
+      end
+    end
+    if use.plan.note and not vim.tbl_contains(info, use.plan.note) then
+      info[#info + 1] = use.plan.note
+    end
+  end
+  if #copied > 0 then
+    table.insert(info, 1, ("copied %d fragment%s to %s/"):format(#copied, #copied == 1 and "" or "s",
+      vim.fn.fnamemodify(vim.fs.dirname(copied[1]), ":~:.")))
+  end
+  -- Checked against the whole result, vendored files included, so a
+  -- requirement met by a later fragment of the same template is not
+  -- reported.
+  local whole = vim.list_slice(rendered.lines)
+  for _, use in ipairs(rendered.used) do
+    if use.plan.copy then vim.list_extend(whole, read_body(use.plan.copy.to) or {}) end
+  end
+  local have = M.included(whole)
+  for _, use in ipairs(rendered.used) do
+    for _, need in ipairs(M.header(use.fragment.path).requires) do
+      if not have[need] then
+        problems[#problems + 1] = ("%s needs %s, which the template does not include"):format(
+          use.fragment.name, need)
+      end
+    end
+  end
+  for _, clash in ipairs(M.clashes(whole)) do
+    problems[#problems + 1] = ("option clash: %s is loaded as %s{%s} and again as %s{%s}"):format(
+      clash.name, clash.first, clash.name, clash.again, clash.name)
+  end
+  M.clear_hint(bufnr)
+  if vim.bo[bufnr].filetype == "" then vim.bo[bufnr].filetype = "tex" end
+  -- Blank lines an "empty" buffer may hold would otherwise end up below.
+  vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, {})
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  expand(rendered.lines)
+  report(info)
+  report(problems, vim.log.levels.WARN)
+end
+
+local function find_template(templates, name)
+  for _, template in ipairs(templates) do
+    if template.name == name then return template end
+  end
+end
+
+--- Open `path`, a file that is new or empty, making its directory.
+---@return boolean ok, string? err
+local function open_new(path)
+  local stat = vim.uv.fs_stat(path)
+  if stat and (stat.type == "directory" or stat.size > 0) then
+    return false, ("%s exists already; nothing was changed"):format(vim.fn.fnamemodify(path, ":~:."))
+  end
+  local ok, err = pcall(vim.fn.mkdir, vim.fs.dirname(path), "p")
+  if ok then ok, err = pcall(vim.cmd.edit, vim.fn.fnameescape(path)) end
+  if not ok then return false, (tostring(err):gsub("^.-(E%d+)", "%1")) end
+  if not buffer_is_empty(0) then
+    return false, ("%s is open with unsaved text in it"):format(vim.fn.fnamemodify(path, ":~:."))
+  end
+  return true
+end
+
+--- Start the document `path` from a template, for other plugins and your own
+--- commands. Opens the file unsaved, with the first field left to fill in
+--- selected, and never touches a file that has text in it.
+---@param opts { path: string, template: string, vars?: table<string, string|fun(): string>, mode?: "vendor"|"inline" }
+---@return boolean ok, string? err
+function M.create(opts)
+  local path = vim.fn.fnamemodify(vim.fs.normalize(opts.path), ":p")
+  local template = find_template(M.templates(vim.api.nvim_get_current_buf()), opts.template)
+  if not template then return false, ("no template named %s"):format(opts.template) end
+  local ok, err = open_new(path)
+  if not ok then return false, err end
+  fill(template, opts.mode or M.config().mode, opts.vars)
+  return true
+end
+
+--- Ask for a file and open it, for a new document started from a buffer that
+--- already has one.
+local function ask_file(on_open)
+  local name = vim.api.nvim_buf_get_name(0)
+  local here = vim.bo.buftype == "" and name ~= "" and vim.fn.fnamemodify(name, ":p:h") or vim.uv.cwd()
+  vim.ui.input({
+    prompt = "New document, saved as: ",
+    default = vim.fn.fnamemodify(here, ":~"):gsub("/*$", "/"),
+    completion = "file",
+  }, function(answer)
+    answer = vim.trim(answer or "")
+    if answer == "" then return end
+    if answer:match("/$") then
+      return report({ "no file name was given, so nothing was made" }, vim.log.levels.WARN)
+    end
+    -- Not expand(): a file name may hold `[1]` or `*`.
+    local path = vim.fs.normalize(answer)
+    if not is_absolute(path) then path = here .. "/" .. path end
+    if not path:match("%.tex$") and not path:match("%.latex$") then path = path .. ".tex" end
+    local ok, err = open_new(path)
+    if not ok then return report({ err }, vim.log.levels.WARN) end
+    on_open()
+  end)
+end
+
+--- Start a document from a template: in the current buffer when it is empty,
+--- otherwise in a new file whose name is asked for.
 ---@param name? string template name; a picker when nil or empty
 ---@param mode? "vendor"|"inline"
 function M.new_document(name, mode)
   local bufnr = vim.api.nvim_get_current_buf()
   mode = mode or M.config().mode
-  if not buffer_is_empty(bufnr) then
-    return vim.notify("noethervim-tex: :NoetherTexNew fills an empty buffer; this one has text. "
-      .. "Open a new .tex file, or add pieces to this preamble with :NoetherTexFragment.",
-      vim.log.levels.WARN)
-  end
   local templates = M.templates(bufnr)
   if #templates == 0 then
-    return vim.notify("noethervim-tex: no templates. A template is a .tex file in the `templates/` "
-      .. "folder of a library folder (see :h noethervim-tex-templates).", vim.log.levels.WARN)
+    return vim.notify("noethervim-tex: no templates. :NoetherTexTemplate starts one.", vim.log.levels.WARN)
   end
 
+  -- An empty buffer of another language is that language's.
+  local ft = vim.bo[bufnr].filetype
+  local latex = ft == "" or ft == "tex" or ft == "plaintex" or ft == "latex"
+  local in_place = latex and vim.bo[bufnr].buftype == "" and vim.bo[bufnr].modifiable and buffer_is_empty(bufnr)
   local function start(template)
-    local rendered = M.render(bufnr, template.path, { mode = mode, vars = M.config().vars })
-    local info, problems = {}, {}
-    for _, use in ipairs(rendered.used) do
-      if use.plan.copy then
-        local msg = apply_copy(use.plan.copy)
-        if msg then info[#info + 1] = msg end
-      end
-      if use.plan.note and not vim.tbl_contains(info, use.plan.note) then
-        info[#info + 1] = use.plan.note
-      end
+    if in_place then
+      -- The picker may have been open for a while.
+      if vim.api.nvim_get_current_buf() == bufnr and buffer_is_empty(bufnr) then return fill(template, mode) end
+      return report({ "the empty buffer is no longer there to fill; try again" }, vim.log.levels.WARN)
     end
-    -- Checked against the whole result, vendored files included, so a
-    -- requirement met by a later fragment of the same template is not
-    -- reported.
-    local whole = vim.list_slice(rendered.lines)
-    for _, use in ipairs(rendered.used) do
-      if use.plan.copy then vim.list_extend(whole, read_body(use.plan.copy.to) or {}) end
-    end
-    local have = M.included(whole)
-    for _, use in ipairs(rendered.used) do
-      for _, need in ipairs(M.header(use.fragment.path).requires) do
-        if not have[need] then
-          problems[#problems + 1] = ("%s needs %s, which the template does not include"):format(
-            use.fragment.name, need)
-        end
-      end
-    end
-    for _, clash in ipairs(M.clashes(whole)) do
-      problems[#problems + 1] = ("option clash: %s is loaded as %s{%s} and again as %s{%s}"):format(
-        clash.name, clash.first, clash.name, clash.again, clash.name)
-    end
-    vim.api.nvim_win_set_cursor(0, { 1, 0 })
-    expand(rendered.lines)
-    report(info)
-    report(problems, vim.log.levels.WARN)
+    ask_file(function() fill(template, mode) end)
   end
 
   if name and name ~= "" then
-    for _, template in ipairs(templates) do
-      if template.name == name then return start(template) end
-    end
+    local template = find_template(templates, name)
+    if template then return start(template) end
     return vim.notify(("noethervim-tex: no template named %s"):format(name), vim.log.levels.WARN)
   end
 
-  local items = {}
-  for _, template in ipairs(templates) do
-    local header = M.header(template.path)
-    local preview = M.render(bufnr, template.path, { mode = mode, vars = M.config().vars }).lines
-    items[#items + 1] = {
-      text = template.name .. (header.desc and ("  " .. header.desc) or ""),
-      value = template,
-      preview = { text = table.concat(preview, "\n"), ft = "tex" },
-    }
-  end
-  pick(("New document (%s)"):format(mode), items, start)
+  M.pick("New document", M.template_items(templates, function(template)
+    return M.render(bufnr, template.path, { mode = mode, vars = all_vars() }).lines
+  end), start, { confirm = "new document", keys = require("noethervim-tex.templates").keys() })
 end
 
 --- Insert a fragment at the cursor: on the cursor line when it is blank,
@@ -778,9 +980,9 @@ function M.insert_fragment(name, mode)
     local header = M.header(fragment.path)
     local plan = M.plan(bufnr, fragment, mode)
     items[#items + 1] = {
-      text = ("%s  [%s]%s%s"):format(fragment.name, fragment.origin,
-        have[fragment.name] and "  (included)" or "",
-        header.desc and ("  " .. header.desc) or ""),
+      name = fragment.name,
+      tag = have[fragment.name] and "included" or fragment.origin,
+      detail = header.desc,
       value = fragment,
       preview = {
         text = "% " .. M.describe(plan) .. "\n\n"
@@ -789,7 +991,7 @@ function M.insert_fragment(name, mode)
       },
     }
   end
-  pick(("Preamble fragment (%s)"):format(mode), items, insert)
+  M.pick(("Preamble fragment (%s)"):format(mode), items, insert, { confirm = "insert" })
 end
 
 --- Command-line completion for the two commands.
@@ -816,6 +1018,10 @@ local function key_for_new(bufnr)
   end
 end
 
+function M.clear_hint(bufnr)
+  pcall(vim.api.nvim_buf_clear_namespace, bufnr, hint_ns, 0, -1)
+end
+
 local function show_hint(bufnr)
   if not vim.api.nvim_buf_is_valid(bufnr) or vim.bo[bufnr].buftype ~= ""
     or not vim.bo[bufnr].modifiable or not buffer_is_empty(bufnr)
@@ -833,21 +1039,24 @@ local function show_hint(bufnr)
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "InsertEnter", "BufLeave" }, {
     buffer = bufnr,
     once = true,
-    callback = function() pcall(vim.api.nvim_buf_clear_namespace, bufnr, hint_ns, 0, -1) end,
+    callback = function() M.clear_hint(bufnr) end,
   })
 end
 
 function M.setup_hint(enabled)
   local group = vim.api.nvim_create_augroup("noethervim_tex_preamble_hint", { clear = true })
   if not enabled then return end
+  -- A tick later: a config maps its LaTeX keys on FileType, which may come
+  -- after this, and the hint names the key.
+  local function soon(bufnr) vim.schedule(function() show_hint(bufnr) end) end
   vim.api.nvim_create_autocmd({ "BufNewFile", "BufEnter" }, {
     group = group,
     pattern = { "*.tex", "*.latex" },
-    callback = function(args) show_hint(args.buf) end,
+    callback = function(args) soon(args.buf) end,
   })
   -- A lazy-loaded plugin arrives after the first buffer's events.
   local current = vim.api.nvim_get_current_buf()
-  if vim.api.nvim_buf_get_name(current):match("%.tex$") then show_hint(current) end
+  if vim.api.nvim_buf_get_name(current):match("%.tex$") then soon(current) end
 end
 
 return M

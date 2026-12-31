@@ -136,8 +136,15 @@ function M.check()
       .. "first % comment line becomes its description")
   end
   if templates == 0 then
-    info("no templates yet: a .tex file in a library folder's templates/ subfolder is one, "
-      .. "and :NoetherTexNew starts a document from it")
+    info("no templates of your own yet: :NoetherTexTemplate starts one, and "
+      .. ":NoetherTexSaveTemplate makes one from the current document")
+  end
+  if pcfg.builtin_templates then
+    local names = {}
+    for _, template in ipairs(preamble.templates(vim.api.nvim_get_current_buf())) do
+      if template.origin == "built-in" then names[#names + 1] = template.name end
+    end
+    if #names > 0 then info("built-in templates: " .. table.concat(names, ", ")) end
   end
 
   -- ── Optional deps ────────────────────────────────────────────────

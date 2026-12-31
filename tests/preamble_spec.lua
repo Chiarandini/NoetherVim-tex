@@ -152,6 +152,7 @@ describe("noethervim-tex.preamble", function()
     end)
 
     it("lists templates from library folders only", function()
+      ntex.config.preamble.builtin_templates = false
       local names = vim.tbl_map(function(t) return t.name end, preamble.templates(buffer(proj .. "/x.tex")))
       assert.same({ "notes" }, names)
     end)
@@ -262,6 +263,7 @@ describe("noethervim-tex.preamble", function()
       assert.equals("\\\\title{${1:title}\\} \\$\\$x\\$ \\} $1$0",
         preamble._snippet({ "\\title{<<title>>} $$x$ } <<title>>" }))
       assert.equals("a$0b", preamble._snippet({ "a<<cursor>>b" }))
+      assert.equals("${1:due date} ${2:x_y-z} $0", preamble._snippet({ "<<due date>> <<x_y-z>> <<cursor>><<cursor>>" }))
     end)
   end)
 
@@ -276,10 +278,42 @@ describe("noethervim-tex.preamble", function()
       if vim.snippet and vim.snippet.active() then vim.snippet.stop() end
     end)
 
-    it("refuses a buffer with text in it", function()
-      buffer(proj .. "/notes.tex", { "\\documentclass{article}" })
+    it("asks for a file when the buffer has text, and leaves that text alone", function()
+      local from = buffer(proj .. "/notes.tex", { "\\documentclass{article}" })
+      local input = vim.ui.input
+      vim.ui.input = function(opts, on) on(opts.default .. "sub/other") end
       preamble.new_document("notes", "vendor")
-      assert.same({ "\\documentclass{article}" }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+      vim.ui.input = input
+      assert.same({ "\\documentclass{article}" }, vim.api.nvim_buf_get_lines(from, 0, -1, false))
+      assert.equals(proj .. "/sub/other.tex", vim.uv.fs_realpath(proj .. "/sub") .. "/"
+        .. vim.fs.basename(vim.api.nvim_buf_get_name(0)))
+      assert.is_true(vim.api.nvim_buf_line_count(0) > 5)
+      if vim.snippet and vim.snippet.active() then vim.snippet.stop() end
+    end)
+
+    it("creates a named file with values, and keeps out of one with text", function()
+      local path = proj .. "/blog/post.tex"
+      assert.is_true((preamble.create({ path = path, template = "notes", vars = { title = "Primes" } })))
+      local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+      assert.is_truthy(text:find("\\title{Primes}", 1, true))
+      write(proj .. "/taken.tex", { "mine" })
+      local ok, err = preamble.create({ path = proj .. "/taken.tex", template = "notes" })
+      assert.is_false(ok)
+      assert.is_truthy(err:find("exists already", 1, true))
+      assert.is_false((preamble.create({ path = proj .. "/x.tex", template = "nope" })))
+      assert.is_false((preamble.create({ path = proj .. "/taken.tex/x.tex", template = "notes" })))
+    end)
+  end)
+
+  describe("built-in templates", function()
+    it("come after yours, hidden by one of the same name, and can be turned off", function()
+      local b = buffer(proj .. "/x.tex", { "" })
+      local origin = {}
+      for _, t in ipairs(preamble.templates(b)) do origin[t.name] = t.origin end
+      assert.equals("library", origin.notes)
+      assert.equals("built-in", origin.paper)
+      ntex.config.preamble.builtin_templates = false
+      for _, t in ipairs(preamble.templates(b)) do assert.equals("library", t.origin) end
     end)
   end)
 end)

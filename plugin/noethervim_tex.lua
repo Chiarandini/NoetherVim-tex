@@ -68,7 +68,23 @@ end, {
   nargs = "?",
   bang = true,
   complete = function() return require("noethervim-tex.preamble").complete_templates() end,
-  desc = "noethervim-tex: start an empty buffer from a preamble template",
+  desc = "noethervim-tex: start a document from a template",
+})
+
+vim.api.nvim_create_user_command("NoetherTexTemplate", function(o)
+  require("noethervim-tex.templates").edit(o.args)
+end, {
+  nargs = "?",
+  complete = function() return require("noethervim-tex.preamble").complete_templates() end,
+  desc = "noethervim-tex: edit a template, or start a new one",
+})
+
+vim.api.nvim_create_user_command("NoetherTexSaveTemplate", function(o)
+  require("noethervim-tex.templates").save(o.args)
+end, {
+  nargs = "?",
+  complete = function() return require("noethervim-tex.preamble").complete_templates() end,
+  desc = "noethervim-tex: make a template from the current document",
 })
 
 vim.api.nvim_create_user_command("NoetherTexFragment", function(o)

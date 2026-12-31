@@ -85,7 +85,8 @@ Or via lazy.nvim `opts`:
 | `preamble.folders` | table | `{ "preamble", stdpath("config")/preamble/ }` | Searched in order; relative resolves against the document, absolute is your library |
 | `preamble.mode` | `"vendor"` \| `"inline"` | `"vendor"` | A library fragment is copied into the project and referenced, or pasted between marker lines |
 | `preamble.vars` | table | `{}` | Template placeholder values, e.g. `{ author = "A. Name" }` |
-| `preamble.hint` | boolean | `true` | In an empty `.tex` buffer, name `:NoetherTexNew` while templates exist |
+| `preamble.hint` | boolean | `true` | In an empty `.tex` buffer, name `:NoetherTexNew`, or your key for it |
+| `preamble.builtin_templates` | boolean | `true` | Offer the templates that ship with the plugin besides your own |
 | `extra_snippet_paths` | table | `{}` | Additional directories for LuaSnip to load |
 | `follow` | table \| `false` | enabled | PDF-follows-cursor; `{ event = "moved"\|"held", debounce = 150 }`, `false` skips it |
 | `titlecase.acronyms` | table | `{}` | Acronyms that survive title-casing, as `{ "DVR" }`; without them `DVR` renders `Dvr` |
@@ -192,9 +193,9 @@ Inside `\incfig{}`, `\includegraphics{}`, or the second argument of `\import{}{}
 
 ### Preambles: fragments and templates
 
-A preamble is built from fragments: `.tex` files in a preamble folder, each holding one piece. Type `@` at the start of a line in a preamble to pick one from a completion menu (blink.cmp), or run `:NoetherTexFragment`. A template assembles fragments into the start of a whole document, and `:NoetherTexNew` fills an empty buffer from one.
+A preamble is built from fragments: `.tex` files in a preamble folder, each holding one piece. Type `@` at the start of a line in a preamble to pick one from a completion menu (blink.cmp), or run `:NoetherTexFragment`. A template is the start of a whole document, and `:NoetherTexNew` starts one from it.
 
-Nothing ships. A fragment is any `.tex` file in a preamble folder; its first comment line becomes its description, and optional header lines declare what it needs:
+No fragments ship. A fragment is any `.tex` file in a preamble folder; its first comment line becomes its description, and optional header lines declare what it needs:
 
 ```tex
 % Theorem boxes
@@ -212,7 +213,18 @@ A missing requirement, a different class or engine, and a package loaded twice w
 
 A library path exists on one machine only, so a document never references one: vendoring keeps the main file short and the document compiling wherever the project goes, and inline gives one self-contained file. A bang (`:NoetherTexFragment!`, `:NoetherTexNew!`) uses the other mode. An existing project copy is never overwritten. `\input` paths resolve from the main file (the VimTeX root, else a `%! TEX root` magic comment), so a fragment added from `chapters/three.tex` still points at the right place.
 
-A template is a `.tex` file in the library's `templates/` folder. Each `\input{name}` line naming a fragment is expanded as above, `<<name>>` placeholders become snippet tabstops (or are filled from `preamble.vars`), and `<<cursor>>` marks where the cursor ends:
+Five templates ship, each a plain, self-contained file: `paper` (amsart), `homework`, `notes`, `book` and `slides` (beamer). Yours sit beside them, and one with the same name replaces the built-in. In either picker, `<C-e>` on a built-in template opens your own copy to change, and `<C-y>` copies any template to a new name; the footer lists the keys.
+
+| Command | |
+|---|---|
+| `:NoetherTexNew [name]` | start a document: fills an empty buffer, or asks for a new file when the buffer has text |
+| `:NoetherTexSaveTemplate [name]` | make a template from the current document: title and author become fields, library fragments become `\input{name}` again, the writing is taken out |
+| `:NoetherTexTemplate [name]` | edit a template, or start a new one; a built-in one opens as your copy |
+| `:NoetherTexFragment [name]` | insert a fragment at the cursor |
+
+`:NoetherTexSaveTemplate` and `:NoetherTexTemplate` open an unsaved buffer, so `:w` keeps the template and `:q!` drops it. No keys are mapped; NoetherVim binds these to `<localleader>p` followed by `n`, `s`, `t` and `f`. Another plugin can start a named file with `require("noethervim-tex.preamble").create({ path = ..., template = ..., vars = { title = ... } })`.
+
+A template of yours is a `.tex` file in the library's `templates/` folder. Each `\input{name}` line naming a fragment is expanded as above, `<<name>>` placeholders become snippet tabstops (or are filled from `preamble.vars`; `<<date>>` and `<<year>>` always are), and `<<cursor>>` marks where the cursor ends:
 
 ```tex
 % Lecture notes
@@ -572,6 +584,7 @@ noethervim-tex/
 ├── lua/noethervim-tex/
 │   ├── init.lua                  <- setup, config, public API
 │   ├── health.lua                <- :checkhealth noethervim-tex
+│   ├── templates.lua             <- making and editing templates
 │   ├── luasnip_helper.lua        <- shared snippet utilities
 │   ├── treesitter_textobjects.lua<- navigation motions
 │   ├── theorem_highlight.lua     <- colours the {Name} of a two-arg theorem
@@ -595,6 +608,7 @@ noethervim-tex/
 ├── snippets/                     <- off by default, one switch each
 │   ├── conventions/tex/theorems.lua  <- two-argument theorem family
 │   └── acronyms/tex/acronyms.lua     <- prose shorthand
+├── templates/                    <- built-in document templates
 ├── queries/latex/
 │   ├── textobjects.scm           <- one list-item capture, for readers who
 │   │                                run nvim-treesitter-textobjects
