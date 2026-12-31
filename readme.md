@@ -623,3 +623,14 @@ For the full reference, run inside Neovim:
 ```
 :help noethervim-tex
 ```
+
+## Credits
+
+The visual-selection helpers and the context conditions started from Elijan
+Mastnak's [LuaSnip tutorial](https://ejmastnak.com/tutorials/vim-latex/luasnip/).
+Further inspiration came from Gilles Castel's
+[How I'm able to take notes in mathematics lectures using LaTeX and Vim](https://castel.dev/post/lecture-notes-1/).
+
+## License
+
+MIT.
