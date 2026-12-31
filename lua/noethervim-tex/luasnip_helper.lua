@@ -20,10 +20,6 @@ local function from_selection(parent, make)
 	return sn(nil, #selected > 0 and make(selected) or i(1))
 end
 
-local function modifyInitialWhiteSpace(text)
-	return ' ' .. text:gsub("^%s*(.+)", "%1")
-end
-
 --- The selection as fixed text.
 function M.get_visual_node(_, parent)
 	return from_selection(parent, function(selected) return t(selected) end)
@@ -34,10 +30,12 @@ function M.get_visual_insert_node(_, parent)
 	return from_selection(parent, function(selected) return i(1, selected) end)
 end
 
---- The same, after exactly one space.
+--- The same, with the first line's indentation replaced by one space.
 function M.get_visual_space_insert_node(_, parent)
 	return from_selection(parent, function(selected)
-		return i(1, modifyInitialWhiteSpace(selected))
+		local lines = vim.list_extend({}, selected)
+		lines[1] = " " .. lines[1]:gsub("^%s+", "")
+		return i(1, lines)
 	end)
 end
 

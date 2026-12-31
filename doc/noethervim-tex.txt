@@ -862,7 +862,8 @@ Visual selection helpers: ~
         Returns insert node pre-filled with visual selection.
 
     `get_visual_space_insert_node(args, parent)`
-        Same as above, with leading whitespace trimmed.
+        Same as above, with the first line's indentation replaced by
+        one space.
 
 Other helpers: ~
 

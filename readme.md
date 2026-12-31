@@ -544,7 +544,7 @@ local get_visual = helper.get_visual_node
 |---|---|
 | `get_visual_node()` | Returns visual selection as text, or empty insert node |
 | `get_visual_insert_node()` | Returns insert node pre-filled with visual selection |
-| `get_visual_space_insert_node()` | Same, with leading whitespace trimmed |
+| `get_visual_space_insert_node()` | Same, with the first line's indentation replaced by one space |
 
 **Other helpers**:
 
